@@ -52,7 +52,7 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 
 <div id="app" class="hidden">
 <div class="top">
-<div class="logo"><img id="logoTop" src="cfm-logo.png" style="height:42px;background:#fff;padding:2px;border-radius:6px;object-fit:contain"><div><b>CFM Gestão</b><br><small id="subtituloTop">Controlo de Processos</small></div></div>
+<div class="logo"> style="height:42px;background:#fff;padding:2px;border-radius:6px;object-fit:contain"><div><b>CFM Gestão</b><br><small id="subtituloTop">Controlo de Processos</small></div></div>
 <div style="text-align:right"><b id="nomeUser"></b><br><small id="cargoUser"></small><br><small id="privacidadeLabel" style="background:#fff;color:#004D2A;padding:2px 8px;border-radius:10px;font-weight:700"></small><br><button class="btn2" style="margin-top:6px" onclick="logout()">Sair</button></div>
 </div>
 <div class="card">
@@ -104,7 +104,6 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 </div>
 
 <script>
-var LOGO_SRC = localStorage.getItem('cfm_logo_base64') || 'cfm-logo.png';
 var usuarios = {
   'caio': {nome:'Caio Manuel', senha:'1234', cargo:'Portão / MECTS', tipo:'portao'},
   'isefa': {nome:'Isefa José', senha:'1234', cargo:'Terminal', tipo:'terminal'},
