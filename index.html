@@ -51,7 +51,7 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 <div id="app" class="hidden">
 <div class="top">
 <div><b style="font-size:18px">CFM Gestão</b><br><small id="subtituloTop">Controlo de Processos</small></div>
-<div style="text-align:right"><b id="nomeUser"></b><br><small id="cargoUser"></small><br><small id="privacidadeLabel" style="background:#fff;color:#004D2A;padding:2px 8px;border-radius:10px;font-weight:700">🔒 Só vês os teus documentos</small><br><button class="btn2" style="margin-top:6px" onclick="logout()">Sair</button></div>
+<div style="text-align:right"><b id="nomeUser"></b><br><small id="cargoUser"></small><br><button class="btn2" style="margin-top:6px" onclick="logout()">Sair</button></div>
 </div>
 <div class="card">
 <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
@@ -142,8 +142,7 @@ function login(){
     document.getElementById('cargoUser').innerText=usuarios[u].cargo;
     if(isViewer()){
       document.getElementById('subtituloTop').innerText='Visualizador - Todos os Documentos';
-      document.getElementById('infoModelo').innerText='Estás como VISUALIZADOR. Vês todos os documentos. Podes baixar / imprimir PDF, mas NÃO podes criar, editar ou apagar.';
-      document.getElementById('privacidadeLabel').innerText='👁️ Vês tudo - Só ver e baixar';
+      document.getElementById('infoModelo').innerText='Modo Visualizador. Podes baixar / imprimir PDF.';
       document.getElementById('tituloLista').innerText='📋 Todos os Processos - CFM';
       document.getElementById('btnNovo').classList.add('hidden');
       document.getElementById('filtrosViewer').classList.remove('hidden');
@@ -152,8 +151,7 @@ function login(){
       document.getElementById('labelTotHoje').innerText='HOJE - TODOS';
     } else {
       document.getElementById('subtituloTop').innerText = tipoAtual==='terminal' ? 'Terminal - Controlo de Carregamento' : tipoAtual==='dam' ? 'DAM - Controlo de Processos' : 'Portão / MECTS - Controlo de Processos';
-      document.getElementById('infoModelo').innerText = tipoAtual==='terminal' ? 'Estás no modelo TERMINAL. Só vês os teus documentos.' : tipoAtual==='dam' ? 'Estás no modelo DAM. Campos: Ordem, Matrícula, SAD / referência, Entrada processo DAM, Saída processo DAM, Observação. Só vês os teus documentos.' : 'Estás no modelo PORTÃO / MECTS. Só vês os teus documentos.';
-      document.getElementById('privacidadeLabel').innerText='🔒 Só vês os teus documentos';
+      document.getElementById('infoModelo').innerText = tipoAtual==='terminal' ? 'Modelo TERMINAL.' : tipoAtual==='dam' ? 'Modelo DAM. Campos: Ordem, Matrícula, SAD / referência, Entrada processo DAM, Saída processo DAM, Observação.' : 'Modelo PORTÃO / MECTS.';
       document.getElementById('btnNovo').classList.remove('hidden');
     }
     linhas=[novaLinha(tipoAtual==='viewer'?'portao':tipoAtual, true)];
