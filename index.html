@@ -7,7 +7,6 @@
 body{margin:0;background:#eef5f0}
 .hidden{display:none!important}
 .top{background:#004D2A;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
-.logo{display:flex;gap:10px;align-items:center}
 .btn{background:#00693E;color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:700}
 .btn2{background:#fff;border:1px solid #cbd5e1;padding:9px 12px;border-radius:8px;cursor:pointer}
 .btn-green{background:#00693E;color:#fff;border:0;padding:12px 16px;border-radius:8px;cursor:pointer;font-weight:700}
@@ -41,23 +40,22 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 <body>
 
 <div id="loginPage" class="login">
+<div style="background:#00693E;color:#fff;font-weight:900;font-size:28px;padding:10px;border-radius:10px;letter-spacing:1px">CFM</div>
 <h1 style="margin:12px 0 0;color:#004D2A">CFM Gestão</h1>
 <p style="color:#64748b;margin:4px 0 16px">Caminhos de Ferro de Moçambique<br>Controlo de Processos</p>
-<label style="text-align:left;display:block">USUÁRIO</label><input id="user" placeholder="usuário">
-<label style="text-align:left;display:block">SENHA</label><input id="senha" type="password" placeholder="senha">
+<label style="text-align:left;display:block">USUÁRIO</label><input id="user" placeholder="Ex: caio">
+<label style="text-align:left;display:block">SENHA</label><input id="senha" type="password" placeholder="••••">
 <button class="btn" style="width:100%;margin-top:12px;padding:12px" onclick="login()">ENTRAR</button>
-
-<div style="margin-top:10px"><label style="font-size:11px"></label><input type="file" id="uploadLogo" accept="image/*" onchange="carregarLogo(this)"></div>
 </div>
 
 <div id="app" class="hidden">
 <div class="top">
-<div class="logo"> style="height:42px;background:#fff;padding:2px;border-radius:6px;object-fit:contain"><div><b>CFM Gestão</b><br><small id="subtituloTop">Controlo de Processos</small></div></div>
-<div style="text-align:right"><b id="nomeUser"></b><br><small id="cargoUser"></small><br><small id="privacidadeLabel" style="background:#fff;color:#004D2A;padding:2px 8px;border-radius:10px;font-weight:700"></small><br><button class="btn2" style="margin-top:6px" onclick="logout()">Sair</button></div>
+<div><b style="font-size:18px">CFM Gestão</b><br><small id="subtituloTop">Controlo de Processos</small></div>
+<div style="text-align:right"><b id="nomeUser"></b><br><small id="cargoUser"></small><br><small id="privacidadeLabel" style="background:#fff;color:#004D2A;padding:2px 8px;border-radius:10px;font-weight:700">🔒 Só vês os teus documentos</small><br><button class="btn2" style="margin-top:6px" onclick="logout()">Sair</button></div>
 </div>
 <div class="card">
 <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
-<h3 style="margin:0;color:#004D2A" id="tituloLista">Meus Processos</h3>
+<h3 style="margin:0;color:#004D2A" id="tituloLista">📋 Meus Processos</h3>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <input id="pesquisa" placeholder="Pesquisar processo / matrícula / pessoa..." style="width:260px;margin:0" oninput="render()">
 <button id="btnNovo" class="btn-green" onclick="abrirProcesso()">＋ Novo Processo</button>
@@ -119,21 +117,6 @@ var tipoAtual = 'portao';
 var filtroViewer = 'todos';
 var linhas = [novaLinha('portao', true)];
 
-function aplicarLogo(){
-  var l1=document.getElementById('logoLogin'); if(l1) l1.src=LOGO_SRC;
-  var l2=document.getElementById('logoTop'); if(l2) l2.src=LOGO_SRC;
-}
-function carregarLogo(input){
-  var f=input.files[0]; if(!f) return;
-  var r=new FileReader();
-  r.onload=function(e){ LOGO_SRC=e.target.result; localStorage.setItem('cfm_logo_base64', LOGO_SRC); aplicarLogo(); alert('Logotipo guardado! Agora vai aparecer sempre no PDF, mesmo sem o ficheiro ao lado.'); };
-  r.readAsDataURL(f);
-}
-// Tenta converter o ficheiro cfm-logo.png para base64 automaticamente para o PDF funcionar
-fetch('cfm-logo.png').then(function(res){ return res.blob(); }).then(function(blob){
-  var r=new FileReader(); r.onload=function(e){ if(!localStorage.getItem('cfm_logo_base64')){ LOGO_SRC=e.target.result; aplicarLogo(); } }; r.readAsDataURL(blob);
-}).catch(function(){});
-
 function novaLinha(tipo, aberta){
   var base = {ordem:1, matricula:'', obs:'', aberta: aberta!==false};
   if(tipo==='terminal'){
@@ -159,7 +142,7 @@ function login(){
     document.getElementById('cargoUser').innerText=usuarios[u].cargo;
     if(isViewer()){
       document.getElementById('subtituloTop').innerText='Visualizador - Todos os Documentos';
-      document.getElementById('infoModelo').innerText='Estás como VISUALIZADOR. Vês todos os documentos (Caio, Isefa, Idalina, Moises). Podes baixar / imprimir PDF, mas NÃO podes criar, editar ou apagar.';
+      document.getElementById('infoModelo').innerText='Estás como VISUALIZADOR. Vês todos os documentos. Podes baixar / imprimir PDF, mas NÃO podes criar, editar ou apagar.';
       document.getElementById('privacidadeLabel').innerText='👁️ Vês tudo - Só ver e baixar';
       document.getElementById('tituloLista').innerText='📋 Todos os Processos - CFM';
       document.getElementById('btnNovo').classList.add('hidden');
@@ -169,7 +152,7 @@ function login(){
       document.getElementById('labelTotHoje').innerText='HOJE - TODOS';
     } else {
       document.getElementById('subtituloTop').innerText = tipoAtual==='terminal' ? 'Terminal - Controlo de Carregamento' : tipoAtual==='dam' ? 'DAM - Controlo de Processos' : 'Portão / MECTS - Controlo de Processos';
-      document.getElementById('infoModelo').innerText = tipoAtual==='terminal' ? 'Estás no modelo TERMINAL (Isefa / Moises). Só vês os teus documentos.' : tipoAtual==='dam' ? 'Estás no modelo DAM (Idalina). Campos: Ordem, Matrícula, SAD / referência, Entrada processo DAM, Saída processo DAM, Observação. Só vês os teus documentos.' : 'Estás no modelo PORTÃO / MECTS (Caio). Só vês os teus documentos.';
+      document.getElementById('infoModelo').innerText = tipoAtual==='terminal' ? 'Estás no modelo TERMINAL. Só vês os teus documentos.' : tipoAtual==='dam' ? 'Estás no modelo DAM. Campos: Ordem, Matrícula, SAD / referência, Entrada processo DAM, Saída processo DAM, Observação. Só vês os teus documentos.' : 'Estás no modelo PORTÃO / MECTS. Só vês os teus documentos.';
       document.getElementById('privacidadeLabel').innerText='🔒 Só vês os teus documentos';
       document.getElementById('btnNovo').classList.remove('hidden');
     }
@@ -180,7 +163,7 @@ function login(){
 function logout(){ location.reload(); }
 function setFiltro(f){ filtroViewer=f; render(); }
 function abrirProcesso(){
-  if(isViewer()){ alert('Visualizador não pode criar processos. Só pode ver e baixar PDF.'); return; }
+  if(isViewer()){ alert('Visualizador não pode criar processos.'); return; }
   document.getElementById('modalForm').classList.remove('hidden');
   var d=document.getElementById('pData');
   if(!d.value){ d.value=new Date().toISOString().slice(0,10); }
@@ -293,8 +276,12 @@ function editar(i){
   abrirProcesso();
 }
 function apagar(i){
-  if(isViewer()){ alert('Visualizador não pode apagar.'); return; }
-  if(confirm('Apagar este processo?')){ processos.splice(i,1); localStorage.setItem('cfm_processos', JSON.stringify(processos)); render(); }
+  if(isViewer()){ alert('Visualizador não pode apagar. Só pode ver e baixar.'); return; }
+  if(!confirm('Apagar este processo? Esta ação não pode ser desfeita.')){ return; }
+  processos.splice(i,1);
+  localStorage.setItem('cfm_processos', JSON.stringify(processos));
+  render();
+  alert('Documento apagado.');
 }
 function processosVisiveis(){
   var out=[];
@@ -344,11 +331,11 @@ function render(){
     var txt=(p.numero+' '+p.data+' '+p.por+' '+(p.linhas.map(function(x){return x.matricula}).join(' '))).toLowerCase();
     if(q && txt.indexOf(q)===-1){ continue; }
     var badge = p.tipo==='terminal' ? '<span class="badge-terminal">TERMINAL</span>' : p.tipo==='dam' ? '<span class="badge-dam">DAM</span>' : '<span class="badge-portao">PORTÃO / MECTS</span>';
-    var botoes = '<button class="btn2" onclick="verPDF('+i+')">📄 Imprimir / PDF</button>';
+    var botoes = '<button class="btn2" onclick="verPDF('+i+')">📄 Visualizar PDF A4 Horizontal</button>';
     if(!isViewer()){
-      botoes += '<button class="btn2" onclick="editar('+i+')">Editar</button><button class="btn2" onclick="apagar('+i+')">Apagar</button>';
+      botoes += '<button class="btn2" onclick="editar('+i+')">Editar</button><button class="btn2" style="background:#fee2e2" onclick="apagar('+i+')">Apagar</button>';
     } else {
-      botoes += '<span style="font-size:11px;color:#64748b;background:#f1f5f9;padding:4px 8px;border-radius:10px">👁️ Só ver</span>';
+      botoes += '<span style="font-size:11px;color:#64748b;background:#f1f5f9;padding:4px 8px;border-radius:10px">👁️ Só ver - sem apagar</span>';
     }
     html+='<div style="border:1px solid #d1e7d6;border-radius:12px;padding:14px;margin:10px 0;background:#fff"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b style="color:#004D2A;font-size:16px">'+p.numero+'</b> - '+p.data+' - '+p.linhas.length+' ocorrência(s) - Por: '+p.por+' '+badge+'</div><div style="display:flex;gap:6px;align-items:center">'+botoes+'</div></div>';
     html+='<div style="font-size:12px;color:#475569;margin-top:4px">'+(p.obs||'')+'</div>';
@@ -389,29 +376,21 @@ function verPDF(i){
     linhas+='<tr>'+cells+'</tr>';
   }
   var head = p.tipo==='terminal' ? '<tr><th>Ordem</th><th>Matrícula</th><th>Combustível</th><th>Entrada no Terminal</th><th>Chegada Alfândegas ao terminal</th><th>Autorização de enchimento</th><th>Início carregamento</th><th>Fim carregamento</th><th>Emissão SAD-Hora</th><th>SAD / referência</th><th>Início da inspecção/Selagem</th><th>Fim da inspecção/Selagem</th><th>Início selagem</th><th>Fim selagem</th><th>Destino / Fronteira</th><th>Observação</th></tr>' : p.tipo==='dam' ? '<tr><th>Ordem</th><th>Matrícula</th><th>SAD / referência</th><th>Entrada processo DAM</th><th>Saída processo DAM</th><th>Observação</th></tr>' : '<tr><th>Ordem</th><th>Matrícula</th><th>Combustível</th><th>SAD / referência</th><th>Escolta exigida?</th><th>Chegada do processo ao portão</th><th>Fim processamento</th><th>Chegada a MECTS</th><th>Saída da MECTS</th><th>Recepção pela escolta</th><th>Início da escolta</th><th>Saída efectiva Porto</th><th>Observação</th></tr>';
-  var out='<html><head><meta charset="UTF-8"><title>'+p.numero+'</title><style>@page{size:A4 landscape;margin:10mm}body{margin:0;font-family:Arial} .a4{width:297mm;min-height:200mm;padding:10mm;background:#fff} table{width:100%;border-collapse:collapse;font-size:9px} th{background:#00693E;color:#fff;padding:6px;border:1px solid #00693E} @media print{.no-print{display:none}} </style></head><body>';
-  out+='<div class="no-print" style="text-align:center;padding:12px"><button onclick="window.print()" style="background:#00693E;color:#fff;border:0;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:700">Imprimir / PDF - '+p.numero+'</button></div>';
+  var out='<html><head><meta charset="UTF-8"><title>'+p.numero+'</title><style>@page{size:A4 landscape;margin:10mm} @media print{ @page{size:A4 landscape;margin:10mm} } body{margin:0;font-family:Arial} .a4{width:297mm;min-height:190mm;padding:10mm;background:#fff;margin:0 auto} table{width:100%;border-collapse:collapse;font-size:9px} th{background:#00693E;color:#fff;padding:6px;border:1px solid #00693E} @media print{.no-print{display:none} body{background:#fff}} </style></head><body>';
+  out+='<div class="no-print" style="text-align:center;padding:12px"><button onclick="window.print()" style="background:#00693E;color:#fff;border:0;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:700">🖨️ Imprimir / Guardar PDF A4 Horizontal - '+p.numero+'</button></div>';
   out+='<div class="a4">';
   out+='<div style="text-align:center;border-bottom:3px solid #00693E;padding-bottom:10px">';
-  out+='<img src="'+LOGO_SRC+'" style="height:68px;max-width:100%;object-fit:contain">';
-  out+='<div style="margin-top:6px;font-size:13px;color:#004D2A;font-weight:700">'+titulo+'</div>';
+  out+='<div style="font-size:22px;font-weight:900;color:#00693E;letter-spacing:2px">CFM</div><div style="font-size:11px;color:#004D2A;font-weight:700">PORTOS E CAMINHOS DE FERRO DE MOÇAMBIQUE</div>';
+  out+='<div style="margin-top:8px;font-size:13px;color:#004D2A;font-weight:700">'+titulo+'</div>';
   out+='<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px"><span><b>Processo:</b> '+p.numero+'</span><span><b>Data:</b> '+p.data+'</span><span><b>Responsável:</b> '+p.resp+'</span><span><b>Preenchido por:</b> '+p.por+'</span></div>';
   out+='</div>';
   if(p.obs){ out+='<p style="font-size:12px;color:#475569">'+p.obs+'</p>'; }
   out+='<table style="margin-top:10px">'+head+linhas+'</table>';
   out+='<div style="display:flex;justify-content:space-between;margin-top:40px"><span>____________________<br><small>Responsável</small></span><span>____________________<br><small>Verificado</small></span></div>';
-  out+='<div style="margin-top:20px;border-top:3px solid #00693E;padding-top:6px;text-align:center;font-size:10px;color:#64748b">CFM Gestão - Portos e Caminhos de Ferro de Moçambique | Processo '+p.numero+' | Total: '+p.linhas.length+' ocorrência(s)</div>';
+  out+='<div style="margin-top:20px;border-top:3px solid #00693E;padding-top:6px;text-align:center;font-size:10px;color:#64748b">CFM Gestão - Portos e Caminhos de Ferro de Moçambique | Processo '+p.numero+' | Total: '+p.linhas.length+' ocorrência(s) | A4 Horizontal</div>';
   out+='</div></body></html>';
   var w=window.open('','_blank'); w.document.write(out); w.document.close();
 }
-if(processos.length===0){
-  processos=[{numero:'PROC-30-11-2026', data:'2026-11-30', resp:'Caio Manuel', obs:'Processos de hoje - Portão', por:'Caio Manuel', criador:'caio', tipo:'portao', linhas:[
-    {ordem:1, matricula:'CF378138', combustivel:'Gasolio', sad:'CAA 184750', escolta:'Sim', chegadaPortao:'11:44', fimProc:'', chegadaMects:'', saidaMects:'', recepcao:'', inicioEscolta:'', saidaPorto:'', obs:''},
-    {ordem:2, matricula:'AEU7181', combustivel:'Gasolio', sad:'ACE 5272', escolta:'Sim', chegadaPortao:'12:49', fimProc:'', chegadaMects:'', saidaMects:'', recepcao:'', inicioEscolta:'', saidaPorto:'', obs:''}
-  ]}];
-  localStorage.setItem('cfm_processos', JSON.stringify(processos));
-}
-aplicarLogo();
 render();
 </script>
 </body>
