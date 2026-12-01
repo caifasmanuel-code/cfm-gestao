@@ -333,7 +333,7 @@ function render(){
     if(!isViewer()){
       botoes += '<button class="btn2" onclick="editar('+i+')">Editar</button><button class="btn2" style="background:#fee2e2" onclick="apagar('+i+')">Apagar</button>';
     } else {
-      botoes += '<span style="font-size:11px;color:#64748b;background:#f1f5f9;padding:4px 8px;border-radius:10px">👁️ Só ver - sem apagar</span>';
+      botoes += '<span style="font-size:11px;color:#64748b;background:#f1f5f9;padding:4px 8px;border-radius:10px">👁️</span>';
     }
     html+='<div style="border:1px solid #d1e7d6;border-radius:12px;padding:14px;margin:10px 0;background:#fff"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b style="color:#004D2A;font-size:16px">'+p.numero+'</b> - '+p.data+' - '+p.linhas.length+' ocorrência(s) - Por: '+p.por+' '+badge+'</div><div style="display:flex;gap:6px;align-items:center">'+botoes+'</div></div>';
     html+='<div style="font-size:12px;color:#475569;margin-top:4px">'+(p.obs||'')+'</div>';
