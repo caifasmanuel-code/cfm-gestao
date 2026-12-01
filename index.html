@@ -329,7 +329,7 @@ function render(){
     var txt=(p.numero+' '+p.data+' '+p.por+' '+(p.linhas.map(function(x){return x.matricula}).join(' '))).toLowerCase();
     if(q && txt.indexOf(q)===-1){ continue; }
     var badge = p.tipo==='terminal' ? '<span class="badge-terminal">TERMINAL</span>' : p.tipo==='dam' ? '<span class="badge-dam">DAM</span>' : '<span class="badge-portao">PORTÃO / MECTS</span>';
-    var botoes = '<button class="btn2" onclick="verPDF('+i+')">📄 Visualizar PDF A4 Horizontal</button>';
+    var botoes = '<button class="btn2" onclick="verPDF('+i+')">Visualizar PDF</button>';
     if(!isViewer()){
       botoes += '<button class="btn2" onclick="editar('+i+')">Editar</button><button class="btn2" style="background:#fee2e2" onclick="apagar('+i+')">Apagar</button>';
     } else {
