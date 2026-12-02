@@ -211,6 +211,10 @@ function login(){
 }
 function logout(){ location.reload(); }
 function setFiltro(f){ filtroViewer=f; render(); }
+  function toggleProc(id){
+  var el = document.getElementById('det-'+id);
+  if(el){ el.classList.toggle('hidden'); }
+}
 function abrirProcesso(){
   if(isViewer()){ return; }
   document.getElementById('modalForm').classList.remove('hidden');
@@ -383,11 +387,11 @@ function render(){
     if(!isViewer()){
       botoes += '<button class="btn2" onclick="editar(\''+id+'\')">Editar</button><button class="btn2" style="background:#fee2e2" onclick="apagar(\''+id+'\')">Apagar</button>';
     }
-    html+='<div style="border:1px solid #d1e7d6;border-radius:12px;padding:14px;margin:10px 0;background:#fff"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b style="color:#004D2A;font-size:16px">'+p.numero+'</b> - '+p.data+' - '+p.linhas.length+' ocorrência(s) - Por: '+p.por+' '+badge+'</div><div style="display:flex;gap:6px;align-items:center">'+botoes+'</div></div>';
-    html+='<div style="font-size:12px;color:#475569;margin-top:4px">'+(p.obs||'')+'</div>';
-    html+='<div class="wrap"><table style="margin-top:8px">'+headerFor(p.tipo);
-    for(var k=0;k<p.linhas.length;k++){ html+=rowFor(p, p.linhas[k]); }
-    html+='</table></div></div>';
+   html+='<div style="border:1px solid #d1e7d6;border-radius:12px;padding:14px;margin:10px 0;background:#fff"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b style="color:#004D2A;font-size:16px">'+p.numero+'</b> - '+p.data+' - '+p.linhas.length+' ocorrência(s) - Por: '+p.por+' '+badge+'</div><div style="display:flex;gap:6px;align-items:center">'+botoes+'</div></div>';
+html+='<div style="font-size:12px;color:#475569;margin-top:4px">'+(p.obs||'')+'</div>';
+html+='<div class="wrap"><table style="margin-top:8px">'+headerFor(p.tipo);
+for(var k=0;k<p.linhas.length;k++){ html+=rowFor(p, p.linhas[k]); }
+html+='</table></div></div>';
   }
   if(isViewer()){
     document.getElementById('listaProcessos').innerHTML=html||'Ainda não há nenhum documento.';
