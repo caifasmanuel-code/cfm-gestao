@@ -248,7 +248,7 @@ function resumoLinha(L){
   return partes.join(' | ');
 }
 function combSelect(i, val){
-  var opts=['Gasolio','Gasolina','JET','Avegais'];
+  var opts=['Gasolio','Gasolina','JET','Avegais','Diesel'];
   var h='<select onchange="linhas['+i+'].combustivel=this.value">';
   for(var o=0;o<opts.length;o++){ h+='<option '+(val===opts[o]?'selected':'')+'>'+opts[o]+'</option>'; }
   h+='</select>';
