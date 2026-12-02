@@ -2,6 +2,8 @@
 <html lang="pt">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CFM Gestão</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{margin:0;background:#eef5f0}
@@ -38,16 +40,16 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 </style>
 </head>
 <body>
-
 <div id="loginPage" class="login">
 <div style="background:#00693E;color:#fff;font-weight:900;font-size:28px;padding:10px;border-radius:10px;letter-spacing:1px">CFM</div>
 <h1 style="margin:12px 0 0;color:#004D2A">CFM Gestão</h1>
 <p style="color:#64748b;margin:4px 0 16px">Caminhos de Ferro de Moçambique<br>Controlo de Processos</p>
-<label style="text-align:left;display:block">USUÁRIO</label><input id="user" placeholder="Ex: highlighter">
+<label style="text-align:left;display:block">USUÁRIO</label><input id="user" placeholder="Ex: caio">
 <label style="text-align:left;display:block">SENHA</label><input id="senha" type="password" placeholder="••••">
 <button class="btn" style="width:100%;margin-top:12px;padding:12px" onclick="login()">ENTRAR</button>
+<p id="statusSync" style="font-size:11px;color:#64748b">● A ligar ao servidor...</p>
+<p id="statusMigracao" style="font-size:11px;color:#92400e"></p>
 </div>
-
 <div id="app" class="hidden">
 <div class="top">
 <div><b style="font-size:18px">CFM Gestão</b><br><small id="subtituloTop">Controlo de Processos</small></div>
@@ -55,7 +57,7 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 </div>
 <div class="card">
 <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
-<h3 style="margin:0;color:#004D2A" id="tituloLista">Meus Processos</h3>
+<h3 style="margin:0;color:#004D2A" id="tituloLista">📋 Meus Processos</h3>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <input id="pesquisa" placeholder="Pesquisar processo / matrícula / pessoa..." style="width:260px;margin:0" oninput="render()">
 <button id="btnNovo" class="btn-green" onclick="abrirProcesso()">＋ Novo Processo</button>
@@ -76,7 +78,6 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 <div id="listaProcessos" style="margin-top:14px"></div>
 </div>
 </div>
-
 <div id="modalForm" class="modal hidden">
 <div class="modal-box">
 <div class="modal-head"><h3 style="margin:0;color:#004D2A">Novo Processo <span id="modeloLabel" style="background:#00693E;color:#fff;font-size:11px;padding:4px 8px;border-radius:20px"></span> <span id="editLabel" style="color:#dc2626;font-size:12px"></span></h3><button class="btn-close" onclick="fecharForm()">✕</button></div>
@@ -100,22 +101,72 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 </div>
 </div>
 </div>
-
 <script>
+var firebaseConfig = {
+  apiKey: "AIzaSyDdkhpqSWBbHoTzyhE3rw3LkJ3Ys_y4eUw",
+  authDomain: "cfm-gestao.firebaseapp.com",
+  databaseURL: "https://cfm-gestao-default-rtdb.firebaseio.com",
+  projectId: "cfm-gestao",
+  storageBucket: "cfm-gestao.firebasestorage.app",
+  messagingSenderId: "374281604263",
+  appId: "1:374281604263:web:76cccaa34e8031134d9f82",
+  measurementId: "G-RG5KHK3YGR"
+};
+firebase.initializeApp(firebaseConfig);
+var db = firebase.database();
+var refProcessos = db.ref('processos');
 var usuarios = {
   'caio': {nome:'Caio Manuel', senha:'1234', cargo:'Portão / MECTS', tipo:'portao'},
   'isefa': {nome:'Isefa José', senha:'1234', cargo:'Terminal', tipo:'terminal'},
   'idalina': {nome:'Idalina Francisco', senha:'1234', cargo:'DAM', tipo:'dam'},
   'moises': {nome:'Moises Antonio', senha:'1234', cargo:'Terminal', tipo:'terminal'},
-  'cfm': {nome:'Visualizador CFM', senha:'geral@2026', cargo:'Visualizador - Só Ver e Baixar', tipo:'viewer'}
+  'cfm': {nome:'Visualizador CFM', senha:'geral@2026', cargo:'CFM', tipo:'viewer'}
 };
-var processos = JSON.parse(localStorage.getItem('cfm_processos') || '[]');
-var editIndex = -1;
+var processos = {};
+var editId = null;
 var userAtual = '';
 var userIdAtual = '';
 var tipoAtual = 'portao';
 var filtroViewer = 'todos';
 var linhas = [novaLinha('portao', true)];
+
+// MIGRAÇÃO AUTOMÁTICA - salva dados antigos de cada aparelho
+function migrarDadosAntigos(){
+  try{
+    var chaves = ['cfm_processos','processos','cfm_gestao','cfm','gestao_processos'];
+    var antigos = [];
+    for(var ci=0;ci<chaves.length;ci++){
+      try{
+        var v = JSON.parse(localStorage.getItem(chaves[ci]) || 'null');
+        if(Array.isArray(v) && v.length>0){ antigos = v; break; }
+        if(v && typeof v==='object' && v.processos && Array.isArray(v.processos) && v.processos.length>0){ antigos = v.processos; break; }
+      }catch(e){}
+    }
+    var jaMigrou = localStorage.getItem('cfm_migrado');
+    if(antigos.length>0 && !jaMigrou){
+      document.getElementById('statusMigracao').innerText = '⏳ A enviar ' + antigos.length + ' processos antigos para a nuvem... não feches.';
+      for(var i=0;i<antigos.length;i++){
+        var p = antigos[i];
+        if(!p) continue;
+        p.criadoEm = p.criadoEm || Date.now();
+        p.criador = p.criador || p.user || '';
+        p.tipo = p.tipo || 'portao';
+        refProcessos.push(p);
+      }
+      localStorage.setItem('cfm_migrado','sim');
+      document.getElementById('statusMigracao').innerText = '✅ ' + antigos.length + ' processos antigos enviados para a nuvem!';
+      setTimeout(function(){ document.getElementById('statusMigracao').innerText=''; }, 8000);
+    }
+  }catch(e){ console.log('Erro migração', e); }
+}
+migrarDadosAntigos();
+
+refProcessos.on('value', function(snap){
+  processos = snap.val() || {};
+  document.getElementById('statusSync').innerText = '● Ligado - dados sincronizados';
+  document.getElementById('statusSync').style.color = '#00693E';
+  if(userIdAtual){ render(); }
+});
 
 function novaLinha(tipo, aberta){
   var base = {ordem:1, matricula:'', obs:'', aberta: aberta!==false};
@@ -141,9 +192,9 @@ function login(){
     document.getElementById('nomeUser').innerText=usuarios[u].nome;
     document.getElementById('cargoUser').innerText=usuarios[u].cargo;
     if(isViewer()){
-      document.getElementById('subtituloTop').innerText='Visualizador - Todos os Documentos';
-      document.getElementById('infoModelo').innerText='Modo Visualizador. Podes baixar / imprimir PDF.';
-      document.getElementById('tituloLista').innerText='Todos os Processos - CFM';
+      document.getElementById('subtituloTop').innerText='Todos os Documentos';
+      document.getElementById('infoModelo').innerText='';
+      document.getElementById('tituloLista').innerText='📋 Todos os Processos - CFM';
       document.getElementById('btnNovo').classList.add('hidden');
       document.getElementById('filtrosViewer').classList.remove('hidden');
       document.getElementById('labelTotProc').innerText='TOTAL PROCESSOS - TODOS';
@@ -161,7 +212,7 @@ function login(){
 function logout(){ location.reload(); }
 function setFiltro(f){ filtroViewer=f; render(); }
 function abrirProcesso(){
-  if(isViewer()){ alert('Visualizador não pode criar processos.'); return; }
+  if(isViewer()){ return; }
   document.getElementById('modalForm').classList.remove('hidden');
   var d=document.getElementById('pData');
   if(!d.value){ d.value=new Date().toISOString().slice(0,10); }
@@ -197,7 +248,7 @@ function resumoLinha(L){
   return partes.join(' | ');
 }
 function combSelect(i, val){
-  var opts=['Gasolio','Gasolina','JET','Avegais','IP','PP'];
+  var opts=['Gasolio','Gasolina','JET','Avegais'];
   var h='<select onchange="linhas['+i+'].combustivel=this.value">';
   for(var o=0;o<opts.length;o++){ h+='<option '+(val===opts[o]?'selected':'')+'>'+opts[o]+'</option>'; }
   h+='</select>';
@@ -240,7 +291,7 @@ function renderLinhas(){
   document.getElementById('linhasBox').innerHTML=html;
 }
 function limparForm(){
-  editIndex=-1; document.getElementById('editLabel').innerText='';
+  editId=null; document.getElementById('editLabel').innerText='';
   document.getElementById('pNumero').value='';
   document.getElementById('pData').value=new Date().toISOString().slice(0,10);
   document.getElementById('pResp').value=userAtual;
@@ -248,21 +299,21 @@ function limparForm(){
   linhas=[novaLinha(tipoAtual, true)]; renderLinhas();
 }
 function salvar(){
-  if(isViewer()){ alert('Visualizador não pode guardar.'); return; }
-  var num=document.getElementById('pNumero').value || ('PROC-'+String(processos.length+1).padStart(3,'0'));
+  if(isViewer()){ return; }
+  var total = Object.keys(processos).length;
+  var num=document.getElementById('pNumero').value || ('PROC-'+String(total+1).padStart(3,'0'));
   var linhasLimpo = linhas.map(function(l){ var c={}; for(var k in l){ if(k!=='aberta'){ c[k]=l[k]; } } return c; });
-  var obj={ numero:num, data:document.getElementById('pData').value, resp:document.getElementById('pResp').value, obs:document.getElementById('pObs').value, por:userAtual, criador:userIdAtual, tipo:tipoAtual, linhas:linhasLimpo };
-  if(editIndex>=0){ processos[editIndex]=obj; } else { processos.push(obj); }
-  localStorage.setItem('cfm_processos', JSON.stringify(processos));
-  render(); fecharForm();
-  var idx = editIndex>=0 ? editIndex : processos.length-1;
+  var obj={ numero:num, data:document.getElementById('pData').value, resp:document.getElementById('pResp').value, obs:document.getElementById('pObs').value, por:userAtual, criador:userIdAtual, tipo:tipoAtual, linhas:linhasLimpo, criadoEm: Date.now() };
+  if(editId){ db.ref('processos/'+editId).set(obj); } else { var novo = refProcessos.push(); novo.set(obj); editId = novo.key; }
+  fecharForm();
+  var idParaPDF = editId;
   limparForm();
-  verPDF(idx);
-  alert('Processo guardado: '+num);
+  setTimeout(function(){ verPDF(idParaPDF); }, 500);
+  alert('Processo guardado: '+num+' - agora todos veem!');
 }
-function editar(i){
-  if(isViewer()){ alert('Visualizador não pode editar. Só pode ver e baixar PDF.'); return; }
-  var p=processos[i]; editIndex=i;
+function editar(id){
+  if(isViewer()){ return; }
+  var p=processos[id]; editId=id;
   tipoAtual = p.tipo || 'portao';
   document.getElementById('editLabel').innerText='A EDITAR: '+p.numero;
   document.getElementById('pNumero').value=p.numero;
@@ -273,26 +324,25 @@ function editar(i){
   for(var k=0;k<linhas.length;k++){ linhas[k].aberta=(k===0); }
   abrirProcesso();
 }
-function apagar(i){
-  if(isViewer()){ alert('Visualizador não pode apagar. Só pode ver e baixar.'); return; }
-  if(!confirm('Apagar este processo? Esta ação não pode ser desfeita.')){ return; }
-  processos.splice(i,1);
-  localStorage.setItem('cfm_processos', JSON.stringify(processos));
-  render();
-  alert('Documento apagado.');
+function apagar(id){
+  if(isViewer()){ return; }
+  if(!confirm('Apagar este processo? Vai apagar em todos os aparelhos.')){ return; }
+  db.ref('processos/'+id).remove();
+  alert('Documento apagado em todos os aparelhos.');
 }
 function processosVisiveis(){
   var out=[];
-  for(var i=0;i<processos.length;i++){
-    var p=processos[i];
+  for(var id in processos){
+    var p=processos[id];
+    if(!p || !p.linhas) continue;
     if(isViewer()){
       if(filtroViewer!=='todos' && p.tipo!==filtroViewer){ continue; }
-      out.push({idx:i, p:p});
+      out.push({id:id, p:p});
     } else {
-      var dono = p.criador || (p.por==='Caio Manuel'?'caio': p.por==='Isefa José'?'isefa': p.por==='Idalina Francisco'?'idalina': p.por==='Moises Antonio'?'moises': '');
-      if(dono===userIdAtual){ out.push({idx:i, p:p}); }
+      if(p.criador===userIdAtual || !p.criador){ out.push({id:id, p:p}); }
     }
   }
+  out.sort(function(a,b){ return (b.p.criadoEm||0)-(a.p.criadoEm||0); });
   return out;
 }
 function headerFor(tipo){
@@ -321,7 +371,7 @@ function render(){
   var totHoje=0;
   var visiveis = processosVisiveis();
   for(var j=0;j<visiveis.length;j++){
-    var i=visiveis[j].idx;
+    var id=visiveis[j].id;
     var p=visiveis[j].p;
     p.tipo = p.tipo || 'portao';
     totO+=p.linhas.length;
@@ -329,11 +379,9 @@ function render(){
     var txt=(p.numero+' '+p.data+' '+p.por+' '+(p.linhas.map(function(x){return x.matricula}).join(' '))).toLowerCase();
     if(q && txt.indexOf(q)===-1){ continue; }
     var badge = p.tipo==='terminal' ? '<span class="badge-terminal">TERMINAL</span>' : p.tipo==='dam' ? '<span class="badge-dam">DAM</span>' : '<span class="badge-portao">PORTÃO / MECTS</span>';
-    var botoes = '<button class="btn2" onclick="verPDF('+i+')">Visualizar PDF</button>';
+    var botoes = '<button class="btn2" onclick="verPDF(\''+id+'\')">📄 Visualizar PDF A4 Horizontal</button>';
     if(!isViewer()){
-      botoes += '<button class="btn2" onclick="editar('+i+')">Editar</button><button class="btn2" style="background:#fee2e2" onclick="apagar('+i+')">Apagar</button>';
-    } else {
-      botoes += '<span style="font-size:11px;color:#64748b;background:#f1f5f9;padding:4px 8px;border-radius:10px"></span>';
+      botoes += '<button class="btn2" onclick="editar(\''+id+'\')">Editar</button><button class="btn2" style="background:#fee2e2" onclick="apagar(\''+id+'\')">Apagar</button>';
     }
     html+='<div style="border:1px solid #d1e7d6;border-radius:12px;padding:14px;margin:10px 0;background:#fff"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b style="color:#004D2A;font-size:16px">'+p.numero+'</b> - '+p.data+' - '+p.linhas.length+' ocorrência(s) - Por: '+p.por+' '+badge+'</div><div style="display:flex;gap:6px;align-items:center">'+botoes+'</div></div>';
     html+='<div style="font-size:12px;color:#475569;margin-top:4px">'+(p.obs||'')+'</div>';
@@ -350,14 +398,14 @@ function render(){
   document.getElementById('totOcorr').innerText=totO;
   document.getElementById('totHoje').innerText=totHoje;
 }
-function verPDF(i){
-  var p=processos[i];
+function verPDF(id){
+  var p=processos[id];
+  if(!p) return;
   if(!isViewer()){
-    var dono = p.criador || '';
-    if(dono && dono!==userIdAtual){ alert('Este documento não é teu.'); return; }
+    if(p.criador && p.criador!==userIdAtual){ alert('Este documento não é teu.'); return; }
   }
   var titulo = p.tipo==='terminal' ? 'Relatório de Controlo - Terminal' : p.tipo==='dam' ? 'Relatório de Controlo - DAM' : 'Relatório de Controlo de Processos - Portão / MECTS';
-  var linhas='';
+  var linhasHtml='';
   for(var k=0;k<p.linhas.length;k++){
     var L=p.linhas[k];
     var cells='';
@@ -371,7 +419,7 @@ function verPDF(i){
       var vals2=[L.ordem, L.matricula, L.combustivel, L.sad, L.escolta, L.chegadaPortao, L.fimProc, L.chegadaMects, L.saidaMects, L.recepcao, L.inicioEscolta, L.saidaPorto, L.obs];
       for(var c2=0;c2<vals2.length;c2++){ cells+='<td style="padding:6px;border:1px solid #ddd;text-align:center">'+(vals2[c2]||'')+'</td>'; }
     }
-    linhas+='<tr>'+cells+'</tr>';
+    linhasHtml+='<tr>'+cells+'</tr>';
   }
   var head = p.tipo==='terminal' ? '<tr><th>Ordem</th><th>Matrícula</th><th>Combustível</th><th>Entrada no Terminal</th><th>Chegada Alfândegas ao terminal</th><th>Autorização de enchimento</th><th>Início carregamento</th><th>Fim carregamento</th><th>Emissão SAD-Hora</th><th>SAD / referência</th><th>Início da inspecção/Selagem</th><th>Fim da inspecção/Selagem</th><th>Início selagem</th><th>Fim selagem</th><th>Destino / Fronteira</th><th>Observação</th></tr>' : p.tipo==='dam' ? '<tr><th>Ordem</th><th>Matrícula</th><th>SAD / referência</th><th>Entrada processo DAM</th><th>Saída processo DAM</th><th>Observação</th></tr>' : '<tr><th>Ordem</th><th>Matrícula</th><th>Combustível</th><th>SAD / referência</th><th>Escolta exigida?</th><th>Chegada do processo ao portão</th><th>Fim processamento</th><th>Chegada a MECTS</th><th>Saída da MECTS</th><th>Recepção pela escolta</th><th>Início da escolta</th><th>Saída efectiva Porto</th><th>Observação</th></tr>';
   var out='<html><head><meta charset="UTF-8"><title>'+p.numero+'</title><style>@page{size:A4 landscape;margin:10mm} @media print{ @page{size:A4 landscape;margin:10mm} } body{margin:0;font-family:Arial} .a4{width:297mm;min-height:190mm;padding:10mm;background:#fff;margin:0 auto} table{width:100%;border-collapse:collapse;font-size:9px} th{background:#00693E;color:#fff;padding:6px;border:1px solid #00693E} @media print{.no-print{display:none} body{background:#fff}} </style></head><body>';
@@ -383,7 +431,7 @@ function verPDF(i){
   out+='<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px"><span><b>Processo:</b> '+p.numero+'</span><span><b>Data:</b> '+p.data+'</span><span><b>Responsável:</b> '+p.resp+'</span><span><b>Preenchido por:</b> '+p.por+'</span></div>';
   out+='</div>';
   if(p.obs){ out+='<p style="font-size:12px;color:#475569">'+p.obs+'</p>'; }
-  out+='<table style="margin-top:10px">'+head+linhas+'</table>';
+  out+='<table style="margin-top:10px">'+head+linhasHtml+'</table>';
   out+='<div style="display:flex;justify-content:space-between;margin-top:40px"><span>____________________<br><small>Responsável</small></span><span>____________________<br><small>Verificado</small></span></div>';
   out+='<div style="margin-top:20px;border-top:3px solid #00693E;padding-top:6px;text-align:center;font-size:10px;color:#64748b">CFM Gestão - Portos e Caminhos de Ferro de Moçambique | Processo '+p.numero+' | Total: '+p.linhas.length+' ocorrência(s) | A4 Horizontal</div>';
   out+='</div></body></html>';
