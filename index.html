@@ -129,8 +129,6 @@ var userIdAtual = '';
 var tipoAtual = 'portao';
 var filtroViewer = 'todos';
 var linhas = [novaLinha('portao', true)];
-
-// MIGRAÇÃO AUTOMÁTICA - salva dados antigos de cada aparelho
 function migrarDadosAntigos(){
   try{
     var chaves = ['cfm_processos','processos','cfm_gestao','cfm','gestao_processos'];
@@ -160,14 +158,12 @@ function migrarDadosAntigos(){
   }catch(e){ console.log('Erro migração', e); }
 }
 migrarDadosAntigos();
-
 refProcessos.on('value', function(snap){
   processos = snap.val() || {};
   document.getElementById('statusSync').innerText = '● Ligado - dados sincronizados';
   document.getElementById('statusSync').style.color = '#00693E';
   if(userIdAtual){ render(); }
 });
-
 function novaLinha(tipo, aberta){
   var base = {ordem:1, matricula:'', obs:'', aberta: aberta!==false};
   if(tipo==='terminal'){
@@ -211,7 +207,7 @@ function login(){
 }
 function logout(){ location.reload(); }
 function setFiltro(f){ filtroViewer=f; render(); }
-  function toggleProc(id){
+function toggleProc(id){
   var el = document.getElementById('det-'+id);
   if(el){ el.classList.toggle('hidden'); }
 }
@@ -383,15 +379,16 @@ function render(){
     var txt=(p.numero+' '+p.data+' '+p.por+' '+(p.linhas.map(function(x){return x.matricula}).join(' '))).toLowerCase();
     if(q && txt.indexOf(q)===-1){ continue; }
     var badge = p.tipo==='terminal' ? '<span class="badge-terminal">TERMINAL</span>' : p.tipo==='dam' ? '<span class="badge-dam">DAM</span>' : '<span class="badge-portao">PORTÃO / MECTS</span>';
-    var botoes = '<button class="btn2" onclick="verPDF(\''+id+'\')">📄 Visualizar PDF A4 Horizontal</button>';
+    var botoes = '<button class="btn2" onclick="verPDF(\''+id+'\')">📄 Visualizar PDF</button>';
     if(!isViewer()){
       botoes += '<button class="btn2" onclick="editar(\''+id+'\')">Editar</button><button class="btn2" style="background:#fee2e2" onclick="apagar(\''+id+'\')">Apagar</button>';
     }
-   html+='<div style="border:1px solid #d1e7d6;border-radius:12px;padding:14px;margin:10px 0;background:#fff"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b style="color:#004D2A;font-size:16px">'+p.numero+'</b> - '+p.data+' - '+p.linhas.length+' ocorrência(s) - Por: '+p.por+' '+badge+'</div><div style="display:flex;gap:6px;align-items:center">'+botoes+'</div></div>';
-html+='<div style="font-size:12px;color:#475569;margin-top:4px">'+(p.obs||'')+'</div>';
-html+='<div class="wrap"><table style="margin-top:8px">'+headerFor(p.tipo);
-for(var k=0;k<p.linhas.length;k++){ html+=rowFor(p, p.linhas[k]); }
-html+='</table></div></div>';
+    html+='<div style="border:1px solid #d1e7d6;border-radius:12px;padding:14px;margin:10px 0;background:#fff">';
+    html+='<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><div style="cursor:pointer" onclick="toggleProc(\''+id+'\')"><b style="color:#004D2A;font-size:16px">'+p.numero+'</b> - '+p.data+' - '+p.linhas.length+' ocorrência(s) - Por: '+p.por+' '+badge+' <span style="font-size:12px;color:#00693E">▼ Ver detalhes</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'+botoes+'</div></div>';
+    html+='<div id="det-'+id+'" class="hidden"><div style="font-size:12px;color:#475569;margin-top:8px">'+(p.obs||'')+'</div>';
+    html+='<div class="wrap"><table style="margin-top:8px">'+headerFor(p.tipo);
+    for(var k=0;k<p.linhas.length;k++){ html+=rowFor(p, p.linhas[k]); }
+    html+='</table></div></div></div>';
   }
   if(isViewer()){
     document.getElementById('listaProcessos').innerHTML=html||'Ainda não há nenhum documento.';
@@ -427,7 +424,7 @@ function verPDF(id){
   }
   var head = p.tipo==='terminal' ? '<tr><th>Ordem</th><th>Matrícula</th><th>Combustível</th><th>Entrada no Terminal</th><th>Chegada Alfândegas ao terminal</th><th>Autorização de enchimento</th><th>Início carregamento</th><th>Fim carregamento</th><th>Emissão SAD-Hora</th><th>SAD / referência</th><th>Início da inspecção/Selagem</th><th>Fim da inspecção/Selagem</th><th>Início selagem</th><th>Fim selagem</th><th>Destino / Fronteira</th><th>Observação</th></tr>' : p.tipo==='dam' ? '<tr><th>Ordem</th><th>Matrícula</th><th>SAD / referência</th><th>Entrada processo DAM</th><th>Saída processo DAM</th><th>Observação</th></tr>' : '<tr><th>Ordem</th><th>Matrícula</th><th>Combustível</th><th>SAD / referência</th><th>Escolta exigida?</th><th>Chegada do processo ao portão</th><th>Fim processamento</th><th>Chegada a MECTS</th><th>Saída da MECTS</th><th>Recepção pela escolta</th><th>Início da escolta</th><th>Saída efectiva Porto</th><th>Observação</th></tr>';
   var out='<html><head><meta charset="UTF-8"><title>'+p.numero+'</title><style>@page{size:A4 landscape;margin:10mm} @media print{ @page{size:A4 landscape;margin:10mm} } body{margin:0;font-family:Arial} .a4{width:297mm;min-height:190mm;padding:10mm;background:#fff;margin:0 auto} table{width:100%;border-collapse:collapse;font-size:9px} th{background:#00693E;color:#fff;padding:6px;border:1px solid #00693E} @media print{.no-print{display:none} body{background:#fff}} </style></head><body>';
-  out+='<div class="no-print" style="text-align:center;padding:12px"><button onclick="window.print()" style="background:#00693E;color:#fff;border:0;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:700">🖨️ Imprimir / Guardar PDF A4 Horizontal - '+p.numero+'</button></div>';
+  out+='<div class="no-print" style="text-align:center;padding:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button onclick="window.print()" style="background:#00693E;color:#fff;border:0;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:700">👁️ Visualizar PDF</button><button onclick="window.print()" style="background:#004D2A;color:#fff;border:0;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:700">⬇️ Baixar PDF - '+p.numero+'</button></div><p class="no-print" style="text-align:center;font-size:12px;color:#475569">Para baixar: clica em Baixar PDF > na janela escolhe Destino: <b>Guardar como PDF</b> > Guardar</p>';
   out+='<div class="a4">';
   out+='<div style="text-align:center;border-bottom:3px solid #00693E;padding-bottom:10px">';
   out+='<div style="font-size:22px;font-weight:900;color:#00693E;letter-spacing:2px">CFM</div><div style="font-size:11px;color:#004D2A;font-weight:700">PORTOS E CAMINHOS DE FERRO DE MOÇAMBIQUE</div>';
