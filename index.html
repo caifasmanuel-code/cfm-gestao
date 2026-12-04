@@ -379,7 +379,7 @@ function render(){
     var txt=(p.numero+' '+p.data+' '+p.por+' '+(p.linhas.map(function(x){return x.matricula}).join(' '))).toLowerCase();
     if(q && txt.indexOf(q)===-1){ continue; }
     var badge = p.tipo==='terminal' ? '<span class="badge-terminal">TERMINAL</span>' : p.tipo==='dam' ? '<span class="badge-dam">DAM</span>' : '<span class="badge-portao">PORTÃO / MECTS</span>';
-    var botoes = '<button class="btn2" onclick="verPDF(\''+id+'\')">Visualizar PDF</button>';
+    var botoes = '<button class="btn2" onclick="verPDF(\''+id+'\')">📄 PDF</button><button class="btn2" style="background:#dcfce7" onclick="exportExcel(\''+id+'\')">📊 Excel</button>';
     if(!isViewer()){
       botoes += '<button class="btn2" onclick="editar(\''+id+'\')">Editar</button><button class="btn2" style="background:#fee2e2" onclick="apagar(\''+id+'\')">Apagar</button>';
     }
@@ -398,13 +398,45 @@ function render(){
   document.getElementById('totProc').innerText=visiveis.length;
   document.getElementById('totOcorr').innerText=totO;
   document.getElementById('totHoje').innerText=totHoje;
-}
-function verPDF(id){
+function exportExcel(id){
   var p=processos[id];
   if(!p) return;
-  if(!isViewer()){
-    if(p.criador && p.criador!==userIdAtual){ alert('Este documento não é teu.'); return; }
+  var titulo = p.tipo==='terminal' ? 'Terminal' : p.tipo==='dam' ? 'DAM' : 'Portao / MECTS';
+  var linhas=[];
+  linhas.push(['CFM - PORTOS E CAMINHOS DE FERRO DE MOCAMBIQUE']);
+  linhas.push(['Relatorio de Controlo - '+titulo]);
+  linhas.push(['Processo:', p.numero, 'Data:', p.data, 'Responsavel:', p.resp, 'Preenchido por:', p.por]);
+  linhas.push(['Observacao:', p.obs||'']);
+  linhas.push([]);
+  var cab=[];
+  if(p.tipo==='terminal'){ cab=['Ordem','Matricula','Combustivel','Entrada no Terminal','Chegada Alfandegas','Autorizacao enchimento','Inicio carregamento','Fim carregamento','Emissao SAD-Hora','SAD','Inicio inspeccao/Selagem','Fim inspeccao/Selagem','Inicio selagem','Fim selagem','Destino / Fronteira','Observacao']; }
+  else if(p.tipo==='dam'){ cab=['Ordem','Matricula','SAD','Entrada processo DAM','Saida processo DAM','Observacao']; }
+  else { cab=['Ordem','Matricula','Combustivel','SAD','Escolta?','Chegada Portao','Fim Proc.','Chegada MECTS','Saida MECTS','Recep. Escolta','Inicio Escolta','Saida Porto','Observacao']; }
+  linhas.push(cab);
+  for(var k=0;k<p.linhas.length;k++){
+    var L=p.linhas[k]; var vals=[];
+    if(p.tipo==='terminal'){ vals=[L.ordem,L.matricula,L.combustivel,L.entradaTerminal,L.chegadaAlfandegas,L.autorizacaoEnchimento,L.inicioCarregamento,L.fimCarregamento,L.emissaoSADHora,L.sad,L.inicioInspecao,L.fimInspecao,L.inicioSelagem,L.fimSelagem,L.destinoFronteira,L.obs]; }
+    else if(p.tipo==='dam'){ vals=[L.ordem,L.matricula,L.sad,L.entradaDAM,L.saidaDAM,L.obs]; }
+    else { vals=[L.ordem,L.matricula,L.combustivel,L.sad,L.escolta,L.chegadaPortao,L.fimProc,L.chegadaMects,L.saidaMects,L.recepcao,L.inicioEscolta,L.saidaPorto,L.obs]; }
+    linhas.push(vals);
   }
+  linhas.push([]);
+  linhas.push(['NOTAS / OBSERVACOES:']);
+  linhas.push(['']);
+  linhas.push(['']);
+  linhas.push(['']);
+  linhas.push(['Assinatura Responsavel: ____________________','Assinatura Verificado: ____________________']);
+  var csv='\uFEFF';
+  for(var i=0;i<linhas.length;i++){
+    var row=linhas[i].map(function(c){ c=String(c==null?'':c); if(c.indexOf(';')>-1||c.indexOf('"')>-1){ c='"'+c.replace(/"/g,'""')+'"'; } return c; });
+    csv+=row.join(';')+'\r\n';
+  }
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=p.numero+' - CFM.xls';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
   var titulo = p.tipo==='terminal' ? 'Relatório de Controlo - Terminal' : p.tipo==='dam' ? 'Relatório de Controlo - DAM' : 'Relatório de Controlo de Processos - Portão / MECTS';
   var linhasHtml='';
   for(var k=0;k<p.linhas.length;k++){
