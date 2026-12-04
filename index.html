@@ -433,8 +433,8 @@ function verPDF(id){
   out+='</div>';
   if(p.obs){ out+='<p style="font-size:12px;color:#475569">'+p.obs+'</p>'; }
   out+='<table style="margin-top:10px">'+head+linhasHtml+'</table>';
-  out+='<div style="display:flex;justify-content:space-between;margin-top:40px"><span>____________________<br><small>Responsável</small></span><span>____________________<br><small>Verificado</small></span></div>';
-  out+='<div style="margin-top:20px;border-top:3px solid #00693E;padding-top:6px;text-align:center;font-size:10px;color:#64748b">CFM Gestão - Portos e Caminhos de Ferro de Moçambique | Processo '+p.numero+' | Total: '+p.linhas.length+' ocorrência(s) | A4 Horizontal</div>';
+out+='<div style="margin-top:30px;border:1px solid #00693E;border-radius:8px;padding:10px"><div style="font-weight:800;color:#004D2A;font-size:12px;margin-bottom:10px">NOTAS / OBSERVAÇÕES:</div><div style="border-bottom:1px solid #ccc;height:22px"></div><div style="border-bottom:1px solid #ccc;height:22px"></div><div style="border-bottom:1px solid #ccc;height:22px"></div><div style="border-bottom:1px solid #ccc;height:22px"></div><div style="border-bottom:1px solid #ccc;height:22px"></div></div>';
+out+='<div style="display:flex;justify-content:space-between;margin-top:40px"><span>____________________<br><small>Responsável</small></span><span>____________________<br><small>Verificado</small></span></div>';  out+='<div style="margin-top:20px;border-top:3px solid #00693E;padding-top:6px;text-align:center;font-size:10px;color:#64748b">CFM Gestão - Portos e Caminhos de Ferro de Moçambique | Processo '+p.numero+' | Total: '+p.linhas.length+' ocorrência(s) | A4 Horizontal</div>';
   out+='</div></body></html>';
   var w=window.open('','_blank'); w.document.write(out); w.document.close();
 }
