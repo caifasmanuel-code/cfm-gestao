@@ -57,7 +57,7 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 </div>
 <div class="card">
 <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
-<h3 style="margin:0;color:#004D2A" id="tituloLista">Meus Processos</h3>
+<h3 style="margin:0;color:#004D2A" id="tituloLista">📋 Meus Processos</h3>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <input id="pesquisa" placeholder="Pesquisar processo / matrícula / pessoa..." style="width:260px;margin:0" oninput="render()">
 <button id="btnNovo" class="btn-green" onclick="abrirProcesso()">＋ Novo Processo</button>
@@ -190,7 +190,7 @@ function login(){
     if(isViewer()){
       document.getElementById('subtituloTop').innerText='Todos os Documentos';
       document.getElementById('infoModelo').innerText='';
-      document.getElementById('tituloLista').innerText='Todos os Processos - CFM';
+      document.getElementById('tituloLista').innerText='📋 Todos os Processos - CFM';
       document.getElementById('btnNovo').classList.add('hidden');
       document.getElementById('filtrosViewer').classList.remove('hidden');
       document.getElementById('labelTotProc').innerText='TOTAL PROCESSOS - TODOS';
@@ -248,7 +248,7 @@ function resumoLinha(L){
   return partes.join(' | ');
 }
 function combSelect(i, val){
-  var opts=['Gasolio','Gasolina','JET','Avegais','Diesel' ,'IP'];
+  var opts=['Gasolio','Gasolina','JET','Avegais'];
   var h='<select onchange="linhas['+i+'].combustivel=this.value">';
   for(var o=0;o<opts.length;o++){ h+='<option '+(val===opts[o]?'selected':'')+'>'+opts[o]+'</option>'; }
   h+='</select>';
@@ -380,6 +380,7 @@ function render(){
     if(q && txt.indexOf(q)===-1){ continue; }
     var badge = p.tipo==='terminal' ? '<span class="badge-terminal">TERMINAL</span>' : p.tipo==='dam' ? '<span class="badge-dam">DAM</span>' : '<span class="badge-portao">PORTÃO / MECTS</span>';
     var botoes = '<button class="btn2" onclick="verPDF(\''+id+'\')">📄 Visualizar PDF</button>';
+    if(!isViewer()){
       botoes += '<button class="btn2" onclick="editar(\''+id+'\')">Editar</button><button class="btn2" style="background:#fee2e2" onclick="apagar(\''+id+'\')">Apagar</button>';
     }
     html+='<div style="border:1px solid #d1e7d6;border-radius:12px;padding:14px;margin:10px 0;background:#fff">';
@@ -397,25 +398,13 @@ function render(){
   document.getElementById('totProc').innerText=visiveis.length;
   document.getElementById('totOcorr').innerText=totO;
   document.getElementById('totHoje').innerText=totHoje;
-function verPDF(id){
-  }
-  linhas.push([]);
-  linhas.push(['NOTAS / OBSERVACOES:']);
-  linhas.push(['']);
-  linhas.push(['']);
-  linhas.push(['']);
-  linhas.push(['Assinatura Responsavel: ____________________','Assinatura Verificado: ____________________']);
-  var csv='\uFEFF';
-  for(var i=0;i<linhas.length;i++){
-    var row=linhas[i].map(function(c){ c=String(c==null?'':c); if(c.indexOf(';')>-1||c.indexOf('"')>-1){ c='"'+c.replace(/"/g,'""')+'"'; } return c; });
-    csv+=row.join(';')+'\r\n';
-  }
-  var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
-  var a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download=p.numero+' - CFM.xls';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
+function verPDF(id){
+  var p=processos[id];
+  if(!p) return;
+  if(!isViewer()){
+    if(p.criador && p.criador!==userIdAtual){ alert('Este documento não é teu.'); return; }
+  }
   var titulo = p.tipo==='terminal' ? 'Relatório de Controlo - Terminal' : p.tipo==='dam' ? 'Relatório de Controlo - DAM' : 'Relatório de Controlo de Processos - Portão / MECTS';
   var linhasHtml='';
   for(var k=0;k<p.linhas.length;k++){
@@ -435,7 +424,7 @@ function verPDF(id){
   }
   var head = p.tipo==='terminal' ? '<tr><th>Ordem</th><th>Matrícula</th><th>Combustível</th><th>Entrada no Terminal</th><th>Chegada Alfândegas ao terminal</th><th>Autorização de enchimento</th><th>Início carregamento</th><th>Fim carregamento</th><th>Emissão SAD-Hora</th><th>SAD / referência</th><th>Início da inspecção/Selagem</th><th>Fim da inspecção/Selagem</th><th>Início selagem</th><th>Fim selagem</th><th>Destino / Fronteira</th><th>Observação</th></tr>' : p.tipo==='dam' ? '<tr><th>Ordem</th><th>Matrícula</th><th>SAD / referência</th><th>Entrada processo DAM</th><th>Saída processo DAM</th><th>Observação</th></tr>' : '<tr><th>Ordem</th><th>Matrícula</th><th>Combustível</th><th>SAD / referência</th><th>Escolta exigida?</th><th>Chegada do processo ao portão</th><th>Fim processamento</th><th>Chegada a MECTS</th><th>Saída da MECTS</th><th>Recepção pela escolta</th><th>Início da escolta</th><th>Saída efectiva Porto</th><th>Observação</th></tr>';
   var out='<html><head><meta charset="UTF-8"><title>'+p.numero+'</title><style>@page{size:A4 landscape;margin:10mm} @media print{ @page{size:A4 landscape;margin:10mm} } body{margin:0;font-family:Arial} .a4{width:297mm;min-height:190mm;padding:10mm;background:#fff;margin:0 auto} table{width:100%;border-collapse:collapse;font-size:9px} th{background:#00693E;color:#fff;padding:6px;border:1px solid #00693E} @media print{.no-print{display:none} body{background:#fff}} </style></head><body>';
-  out+='<div class="no-print" style="text-align:center;padding:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button onclick="window.print()" style="background:#00693E;color:#fff;border:0;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:700">Visualizar PDF</button><button onclick="window.print()" style="background:#004D2A;color:#fff;border:0;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:700">⬇️ Baixar PDF - '+p.numero+'</button></div><p class="no-print" style="text-align:center;font-size:12px;color:#475569">Para baixar: clica em Baixar PDF > na janela escolhe Destino: <b>Guardar como PDF</b> > Guardar</p>';
+  out+='<div class="no-print" style="text-align:center;padding:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button onclick="window.print()" style="background:#00693E;color:#fff;border:0;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:700">👁️ Visualizar PDF</button><button onclick="window.print()" style="background:#004D2A;color:#fff;border:0;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:700">⬇️ Baixar PDF - '+p.numero+'</button></div><p class="no-print" style="text-align:center;font-size:12px;color:#475569">Para baixar: clica em Baixar PDF > na janela escolhe Destino: <b>Guardar como PDF</b> > Guardar</p>';
   out+='<div class="a4">';
   out+='<div style="text-align:center;border-bottom:3px solid #00693E;padding-bottom:10px">';
   out+='<div style="font-size:22px;font-weight:900;color:#00693E;letter-spacing:2px">CFM</div><div style="font-size:11px;color:#004D2A;font-weight:700">PORTOS E CAMINHOS DE FERRO DE MOÇAMBIQUE</div>';
@@ -444,8 +433,8 @@ function verPDF(id){
   out+='</div>';
   if(p.obs){ out+='<p style="font-size:12px;color:#475569">'+p.obs+'</p>'; }
   out+='<table style="margin-top:10px">'+head+linhasHtml+'</table>';
-out+='<div style="margin-top:30px;border:1px solid #00693E;border-radius:8px;padding:10px"><div style="font-weight:800;color:#004D2A;font-size:12px;margin-bottom:10px">NOTAS / OBSERVAÇÕES:</div><div style="border-bottom:1px solid #ccc;height:22px"></div><div style="border-bottom:1px solid #ccc;height:22px"></div><div style="border-bottom:1px solid #ccc;height:22px"></div><div style="border-bottom:1px solid #ccc;height:22px"></div><div style="border-bottom:1px solid #ccc;height:22px"></div></div>';
-out+='<div style="display:flex;justify-content:space-between;margin-top:40px"><span>____________________<br><small>Responsável</small></span><span>____________________<br><small>Verificado</small></span></div>';  out+='<div style="margin-top:20px;border-top:3px solid #00693E;padding-top:6px;text-align:center;font-size:10px;color:#64748b">CFM Gestão - Portos e Caminhos de Ferro de Moçambique | Processo '+p.numero+' | Total: '+p.linhas.length+' ocorrência(s) | A4 Horizontal</div>';
+  out+='<div style="display:flex;justify-content:space-between;margin-top:40px"><span>____________________<br><small>Responsável</small></span><span>____________________<br><small>Verificado</small></span></div>';
+  out+='<div style="margin-top:20px;border-top:3px solid #00693E;padding-top:6px;text-align:center;font-size:10px;color:#64748b">CFM Gestão - Portos e Caminhos de Ferro de Moçambique | Processo '+p.numero+' | Total: '+p.linhas.length+' ocorrência(s) | A4 Horizontal</div>';
   out+='</div></body></html>';
   var w=window.open('','_blank'); w.document.write(out); w.document.close();
 }
