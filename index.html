@@ -104,7 +104,6 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 </div>
 </div>
 </div>
-
 <div id="modalDuplicado" class="modal-aviso hidden">
   <div class="aviso-box">
     <div style="font-size:40px">⚠️</div>
@@ -116,7 +115,6 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
     </div>
   </div>
 </div>
-
 <script>
 var firebaseConfig = {
   apiKey: "AIzaSyDdkhpqSWBbHoTzyhE3rw3LkJ3Ys_y4eUw",
@@ -145,7 +143,6 @@ var userIdAtual = '';
 var tipoAtual = 'portao';
 var filtroViewer = 'todos';
 var linhas = [novaLinha('portao', true)];
-
 function migrarDadosAntigos(){
   try{
     var chaves = ['cfm_processos','processos','cfm_gestao','cfm','gestao_processos'];
@@ -192,7 +189,6 @@ function novaLinha(tipo, aberta){
   }
   return base;
 }
-// --- AM / PM ---
 function paraAMPM(h){
   if(!h) return '-';
   var partes = h.split(':');
@@ -203,12 +199,12 @@ function paraAMPM(h){
   if(h12 === 0) h12 = 12;
   return (h12 < 10 ? '0'+h12 : h12) + ':' + mm + ' ' + ampm;
 }
-// --- DUPLICADO PARA TODOS - ENQUANTO ESCREVE ---
+// --- DUPLICADO CORRIGIDO - PARA TODOS, SEMPRE ---
 var idDuplicadoEncontrado = null;
 function normalizar(v){ return (v||'').toString().toLowerCase().trim().replace(/\s+/g,''); }
-function procurarDuplicado(valor, campo){
+function procurarDuplicado(valor, campo, ignorarIndice){
   var vNorm = normalizar(valor);
-  if(vNorm.length < 3) return null;
+  if(vNorm.length < 2) return null;
   for(var id in processos){
     var p = processos[id];
     if(!p || !p.linhas) continue;
@@ -226,22 +222,19 @@ function procurarDuplicado(valor, campo){
 }
 function nomeTipo(t){ if(t==='terminal') return 'TERMINAL - Isefa / Moises'; if(t==='dam') return 'DAM - Idalina'; return 'PORTÃO - Caio'; }
 function verificarDuplicadoInput(el, campo, idx){
+  window._linhaAtual = idx;
   var avisoEl = document.getElementById('aviso-'+campo+'-'+idx);
-  var achado = procurarDuplicado(el.value, campo);
-  if(achado && achado.id === editId){
-    if(avisoEl) avisoEl.innerHTML='';
-    return;
-  }
+  var achado = procurarDuplicado(el.value, campo, idx);
   if(achado){
-    if(avisoEl) avisoEl.innerHTML = '⚠️ Já existe! Criado por <b>'+achado.p.por+'</b> no processo <b>'+achado.p.numero+'</b>';
+    if(avisoEl){ avisoEl.innerHTML = '⚠️ Já existe! Criado por <b>'+achado.p.por+'</b> no processo <b>'+achado.p.numero+'</b>'; avisoEl.style.color='#dc2626'; }
     idDuplicadoEncontrado = achado.id;
-    window._textoDuplicadoAtual = '<b>'+achado.campo+':</b> ' + el.value + '<br>' +
-      '<b>Criado por:</b> ' + achado.p.por + ' (' + nomeTipo(achado.p.tipo) + ')<br>' +
-      '<b>Processo:</b> ' + achado.p.numero + ' | <b>Data:</b> ' + achado.p.data + '<br>' +
-      '<b>Matrícula:</b> ' + (achado.linha.matricula||'-') + ' | <b>SAD:</b> ' + (achado.linha.sad||'-') + '<br><br>' +
-      'Queres continuar este processo em vez de criar um novo?';
+    window._textoDuplicadoAtual = '<b>'+achado.campo+':</b> ' + el.value + '<br><b>Criado por:</b> ' + achado.p.por + ' (' + nomeTipo(achado.p.tipo) + ')<br><b>Processo:</b> ' + achado.p.numero + ' | <b>Data:</b> ' + achado.p.data + '<br><b>Matrícula:</b> ' + (achado.linha.matricula||'-') + ' | <b>SAD:</b> ' + (achado.linha.sad||'-') + '<br><br>Queres continuar este processo em vez de criar um novo?';
   } else {
-    if(avisoEl) avisoEl.innerHTML='';
+    if(el.value && el.value.length>=2){
+      if(avisoEl){ avisoEl.innerHTML = '✅ Novo - não existe ainda'; avisoEl.style.color='#00693E'; }
+    } else {
+      if(avisoEl) avisoEl.innerHTML='';
+    }
     idDuplicadoEncontrado = null;
     window._textoDuplicadoAtual = '';
   }
@@ -252,6 +245,19 @@ function verificarDuplicadoBlur(){
     document.getElementById('modalDuplicado').classList.remove('hidden');
   }
 }
+function forcarVerificacao(idx){
+  var mat = linhas[idx] ? linhas[idx].matricula : '';
+  var sad = linhas[idx] ? linhas[idx].sad : '';
+  var achado = procurarDuplicado(mat,'matricula',idx) || procurarDuplicado(sad,'sad',idx);
+  if(achado){
+    idDuplicadoEncontrado = achado.id;
+    window._textoDuplicadoAtual = '<b>'+achado.campo+':</b> ' + (achado.campo==='Matrícula'?mat:sad) + '<br><b>Criado por:</b> ' + achado.p.por + ' (' + nomeTipo(achado.p.tipo) + ')<br><b>Processo:</b> ' + achado.p.numero + ' | <b>Data:</b> ' + achado.p.data + '<br><b>Matrícula:</b> ' + (achado.linha.matricula||'-') + ' | <b>SAD:</b> ' + (achado.linha.sad||'-') + '<br><br>Queres continuar este processo?';
+    document.getElementById('textoDuplicado').innerHTML = window._textoDuplicadoAtual;
+    document.getElementById('modalDuplicado').classList.remove('hidden');
+  } else {
+    alert('✅ Não existe ainda.\nMatrícula: '+(mat||'-')+'\nSAD: '+(sad||'-')+'\nPodes continuar a preencher.');
+  }
+}
 function fecharAvisoDuplicado(){
   document.getElementById('modalDuplicado').classList.add('hidden');
   idDuplicadoEncontrado = null;
@@ -259,6 +265,7 @@ function fecharAvisoDuplicado(){
 }
 function editarDuplicado(){
   var id = idDuplicadoEncontrado;
+  if(!id || id==='novo'){ fecharAvisoDuplicado(); return; }
   fecharAvisoDuplicado();
   fecharForm();
   setTimeout(function(){ editar(id); }, 200);
@@ -357,6 +364,7 @@ function renderLinhas(){
       if(tipoAtual==='dam'){
         html+='<div class="grid3"><div><label>Ordem</label><input type="number" value="'+L.ordem+'" oninput="linhas['+i+'].ordem=this.value"></div><div><label>Matrícula *</label><input value="'+L.matricula+'" placeholder="Ex: CF378138" oninput="linhas['+i+'].matricula=this.value;verificarDuplicadoInput(this,\'matricula\','+i+')" onblur="verificarDuplicadoBlur()"><div class="aviso-inline" id="aviso-matricula-'+i+'"></div></div><div><label>SAD / referência</label><input value="'+(L.sad||'')+'" placeholder="CAA 184750" oninput="linhas['+i+'].sad=this.value;verificarDuplicadoInput(this,\'sad\','+i+')" onblur="verificarDuplicadoBlur()"><div class="aviso-inline" id="aviso-sad-'+i+'"></div></div></div>';
         html+='<div class="grid3"><div><label>Entrada processo DAM</label><input type="time" value="'+(L.entradaDAM||'')+'" oninput="linhas['+i+'].entradaDAM=this.value"></div><div><label>Saída processo DAM</label><input type="time" value="'+(L.saidaDAM||'')+'" oninput="linhas['+i+'].saidaDAM=this.value"></div><div><label>Observação</label><input value="'+(L.obs||'')+'" placeholder="Observação..." oninput="linhas['+i+'].obs=this.value"></div></div>';
+        html+='<button type="button" class="btn2" style="width:100%;background:#fef3c7;font-weight:700;margin-top:8px" onclick="forcarVerificacao('+i+')">🔍 VERIFICAR SE JÁ EXISTE</button>';
       } else if(tipoAtual==='terminal'){
         html+='<div class="grid3"><div><label>Ordem</label><input type="number" value="'+L.ordem+'" oninput="linhas['+i+'].ordem=this.value"></div><div><label>Matrícula *</label><input value="'+L.matricula+'" placeholder="CF378138" oninput="linhas['+i+'].matricula=this.value;verificarDuplicadoInput(this,\'matricula\','+i+')" onblur="verificarDuplicadoBlur()"><div class="aviso-inline" id="aviso-matricula-'+i+'"></div></div><div><label>Combustível</label>'+combSelect(i,L.combustivel)+'</div></div>';
         html+='<div class="grid3"><div><label>Entrada no Terminal</label><input type="time" value="'+(L.entradaTerminal||'')+'" oninput="linhas['+i+'].entradaTerminal=this.value"></div><div><label>Chegada Alfândegas ao terminal</label><input type="time" value="'+(L.chegadaAlfandegas||'')+'" oninput="linhas['+i+'].chegadaAlfandegas=this.value"></div><div><label>Autorização de enchimento</label><input type="time" value="'+(L.autorizacaoEnchimento||'')+'" oninput="linhas['+i+'].autorizacaoEnchimento=this.value"></div></div>';
@@ -364,12 +372,14 @@ function renderLinhas(){
         html+='<div class="grid3"><div><label>SAD / referência</label><input value="'+(L.sad||'')+'" placeholder="CAA 184750" oninput="linhas['+i+'].sad=this.value;verificarDuplicadoInput(this,\'sad\','+i+')" onblur="verificarDuplicadoBlur()"><div class="aviso-inline" id="aviso-sad-'+i+'"></div></div><div><label>Início da inspecção/Selagem</label><input type="time" value="'+(L.inicioInspecao||'')+'" oninput="linhas['+i+'].inicioInspecao=this.value"></div><div><label>Fim da inspecção/Selagem</label><input type="time" value="'+(L.fimInspecao||'')+'" oninput="linhas['+i+'].fimInspecao=this.value"></div></div>';
         html+='<div class="grid3"><div><label>Início selagem</label><input type="time" value="'+(L.inicioSelagem||'')+'" oninput="linhas['+i+'].inicioSelagem=this.value"></div><div><label>Fim selagem</label><input type="time" value="'+(L.fimSelagem||'')+'" oninput="linhas['+i+'].fimSelagem=this.value"></div><div><label>Destino / Fronteira</label><input value="'+(L.destinoFronteira||'')+'" placeholder="Ex: Ressano Garcia" oninput="linhas['+i+'].destinoFronteira=this.value"></div></div>';
         html+='<label>Observação</label><input value="'+(L.obs||'')+'" placeholder="Observação..." oninput="linhas['+i+'].obs=this.value">';
+        html+='<button type="button" class="btn2" style="width:100%;background:#fef3c7;font-weight:700;margin-top:8px" onclick="forcarVerificacao('+i+')">🔍 VERIFICAR SE JÁ EXISTE</button>';
       } else {
         html+='<div class="grid3"><div><label>Ordem</label><input type="number" value="'+L.ordem+'" oninput="linhas['+i+'].ordem=this.value"></div><div><label>Matrícula *</label><input value="'+L.matricula+'" placeholder="CF378138" oninput="linhas['+i+'].matricula=this.value;verificarDuplicadoInput(this,\'matricula\','+i+')" onblur="verificarDuplicadoBlur()"><div class="aviso-inline" id="aviso-matricula-'+i+'"></div></div><div><label>Combustível</label>'+combSelect(i,L.combustivel)+'</div></div>';
         html+='<div class="grid"><div><label>SAD / referência</label><input value="'+(L.sad||'')+'" placeholder="CAA 184750" oninput="linhas['+i+'].sad=this.value;verificarDuplicadoInput(this,\'sad\','+i+')" onblur="verificarDuplicadoBlur()"><div class="aviso-inline" id="aviso-sad-'+i+'"></div></div><div><label>Escolta exigida?</label><select onchange="linhas['+i+'].escolta=this.value"><option '+(L.escolta==='Sim'?'selected':'')+'>Sim</option><option '+(L.escolta==='Não'?'selected':'')+'>Não</option></select></div></div>';
         html+='<div class="grid3"><div><label>Chegada do processo ao portão</label><input type="time" value="'+(L.chegadaPortao||'')+'" oninput="linhas['+i+'].chegadaPortao=this.value"></div><div><label>Fim processamento</label><input type="time" value="'+(L.fimProc||'')+'" oninput="linhas['+i+'].fimProc=this.value"></div><div><label>Chegada a MECTS</label><input type="time" value="'+(L.chegadaMects||'')+'" oninput="linhas['+i+'].chegadaMects=this.value"></div></div>';
         html+='<div class="grid3"><div><label>Saída da MECTS</label><input type="time" value="'+(L.saidaMects||'')+'" oninput="linhas['+i+'].saidaMects=this.value"></div><div><label>Recepção pela escolta</label><input type="time" value="'+(L.recepcao||'')+'" oninput="linhas['+i+'].recepcao=this.value"></div><div><label>Início da escolta</label><input type="time" value="'+(L.inicioEscolta||'')+'" oninput="linhas['+i+'].inicioEscolta=this.value"></div></div>';
         html+='<div class="grid"><div><label>Saída efectiva Porto</label><input type="time" value="'+(L.saidaPorto||'')+'" oninput="linhas['+i+'].saidaPorto=this.value"></div><div><label>Observação</label><input value="'+(L.obs||'')+'" placeholder="Observação..." oninput="linhas['+i+'].obs=this.value"></div></div>';
+        html+='<button type="button" class="btn2" style="width:100%;background:#fef3c7;font-weight:700;margin-top:8px" onclick="forcarVerificacao('+i+')">🔍 VERIFICAR SE JÁ EXISTE</button>';
       }
       html+='<div style="text-align:right;margin-top:8px"><button class="btn2" onclick="toggleLinha('+i+')">▲ Mostrar menos e continuar</button></div>';
       html+='</div>';
@@ -388,15 +398,14 @@ function limparForm(){
 }
 function salvar(){
   if(isViewer()){ return; }
-  if(!editId){
-    for(var li=0;li<linhas.length;li++){
-      var dup = procurarDuplicado(linhas[li].sad,'sad') || procurarDuplicado(linhas[li].matricula,'matricula');
-      if(dup){
-        idDuplicadoEncontrado = dup.id;
-        document.getElementById('textoDuplicado').innerHTML = '<b>'+dup.campo+':</b> ' + (dup.campo==='SAD / Referência'?linhas[li].sad:linhas[li].matricula) + '<br><b>Criado por:</b> '+dup.p.por+'<br><b>Processo:</b> '+dup.p.numero+'<br><br>Queres continuar este processo?';
-        document.getElementById('modalDuplicado').classList.remove('hidden');
-        return;
-      }
+  // Bloqueia duplicado para TODOS, mesmo a editar outro processo
+  for(var li=0;li<linhas.length;li++){
+    var dup = procurarDuplicado(linhas[li].sad,'sad',li) || procurarDuplicado(linhas[li].matricula,'matricula',li);
+    if(dup && dup.id !== editId){
+      idDuplicadoEncontrado = dup.id;
+      document.getElementById('textoDuplicado').innerHTML = '<b>'+dup.campo+':</b> ' + (dup.campo==='SAD / Referência'?linhas[li].sad:linhas[li].matricula) + '<br><b>Criado por:</b> '+dup.p.por+'<br><b>Processo:</b> '+dup.p.numero+'<br><br>Queres continuar este processo?';
+      document.getElementById('modalDuplicado').classList.remove('hidden');
+      return;
     }
   }
   var total = Object.keys(processos).length;
