@@ -57,7 +57,7 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 </div>
 <div class="card">
 <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
-<h3 style="margin:0;color:#004D2A" id="tituloLista">📋 Meus Processos</h3>
+<h3 style="margin:0;color:#004D2A" id="tituloLista">Meus Processos</h3>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <input id="pesquisa" placeholder="Pesquisar processo / matrícula / pessoa..." style="width:260px;margin:0" oninput="render()">
 <button id="btnNovo" class="btn-green" onclick="abrirProcesso()">＋ Novo Processo</button>
@@ -142,7 +142,7 @@ function migrarDadosAntigos(){
     }
     var jaMigrou = localStorage.getItem('cfm_migrado');
     if(antigos.length>0 && !jaMigrou){
-      document.getElementById('statusMigracao').innerText = '⏳ A enviar ' + antigos.length + ' processos antigos para a nuvem... não feches.';
+      document.getElementById('statusMigracao').innerText = 'A enviar ' + antigos.length + ' processos antigos para a nuvem... não feches.';
       for(var i=0;i<antigos.length;i++){
         var p = antigos[i];
         if(!p) continue;
@@ -190,7 +190,7 @@ function login(){
     if(isViewer()){
       document.getElementById('subtituloTop').innerText='Todos os Documentos';
       document.getElementById('infoModelo').innerText='';
-      document.getElementById('tituloLista').innerText='📋 Todos os Processos - CFM';
+      document.getElementById('tituloLista').innerText='Todos os Processos - CFM';
       document.getElementById('btnNovo').classList.add('hidden');
       document.getElementById('filtrosViewer').classList.remove('hidden');
       document.getElementById('labelTotProc').innerText='TOTAL PROCESSOS - TODOS';
@@ -379,7 +379,7 @@ function render(){
     var txt=(p.numero+' '+p.data+' '+p.por+' '+(p.linhas.map(function(x){return x.matricula}).join(' '))).toLowerCase();
     if(q && txt.indexOf(q)===-1){ continue; }
     var badge = p.tipo==='terminal' ? '<span class="badge-terminal">TERMINAL</span>' : p.tipo==='dam' ? '<span class="badge-dam">DAM</span>' : '<span class="badge-portao">PORTÃO / MECTS</span>';
-    var botoes = '<button class="btn2" onclick="verPDF(\''+id+'\')">📄 Visualizar PDF</button>';
+    var botoes = '<button class="btn2" onclick="verPDF(\''+id+'\')">Visualizar PDF</button>';
     if(!isViewer()){
       botoes += '<button class="btn2" onclick="editar(\''+id+'\')">Editar</button><button class="btn2" style="background:#fee2e2" onclick="apagar(\''+id+'\')">Apagar</button>';
     }
