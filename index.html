@@ -38,6 +38,7 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 .badge-dam{background:#fef3c7;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:700;color:#92400e}
 .modal-aviso{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);z-index:2000;display:flex;justify-content:center;align-items:center;padding:12px}
 .aviso-box{background:#fff;width:100%;max-width:480px;border-radius:16px;padding:20px;text-align:center;border-top:8px solid #dc2626}
+.aviso-inline{font-size:12px;font-weight:700;color:#dc2626;margin-top:-2px;min-height:16px}
 @media(max-width:700px){.grid,.grid3{grid-template-columns:1fr}.modal{padding:6px}}
 </style>
 </head>
@@ -202,7 +203,7 @@ function paraAMPM(h){
   if(h12 === 0) h12 = 12;
   return (h12 < 10 ? '0'+h12 : h12) + ':' + mm + ' ' + ampm;
 }
-// --- DUPLICADO ---
+// --- DUPLICADO PARA TODOS - ENQUANTO ESCREVE ---
 var idDuplicadoEncontrado = null;
 function normalizar(v){ return (v||'').toString().toLowerCase().trim().replace(/\s+/g,''); }
 function procurarDuplicado(valor, campo){
@@ -223,24 +224,38 @@ function procurarDuplicado(valor, campo){
   }
   return null;
 }
-function verificarDuplicadoInput(el, campo){
-  if(userIdAtual !== 'idalina') return;
+function nomeTipo(t){ if(t==='terminal') return 'TERMINAL - Isefa / Moises'; if(t==='dam') return 'DAM - Idalina'; return 'PORTÃO - Caio'; }
+function verificarDuplicadoInput(el, campo, idx){
+  var avisoEl = document.getElementById('aviso-'+campo+'-'+idx);
   var achado = procurarDuplicado(el.value, campo);
-  if(achado && achado.id === editId) return;
+  if(achado && achado.id === editId){
+    if(avisoEl) avisoEl.innerHTML='';
+    return;
+  }
   if(achado){
+    if(avisoEl) avisoEl.innerHTML = '⚠️ Já existe! Criado por <b>'+achado.p.por+'</b> no processo <b>'+achado.p.numero+'</b>';
     idDuplicadoEncontrado = achado.id;
-    document.getElementById('textoDuplicado').innerHTML =
-      '<b>'+achado.campo+':</b> ' + el.value + '<br>' +
-      '<b>Criado por:</b> ' + achado.p.por + ' (' + (achado.p.tipo==='terminal'?'TERMINAL - Isefa / Moises':'PORTÃO') + ')<br>' +
+    window._textoDuplicadoAtual = '<b>'+achado.campo+':</b> ' + el.value + '<br>' +
+      '<b>Criado por:</b> ' + achado.p.por + ' (' + nomeTipo(achado.p.tipo) + ')<br>' +
       '<b>Processo:</b> ' + achado.p.numero + ' | <b>Data:</b> ' + achado.p.data + '<br>' +
       '<b>Matrícula:</b> ' + (achado.linha.matricula||'-') + ' | <b>SAD:</b> ' + (achado.linha.sad||'-') + '<br><br>' +
       'Queres continuar este processo em vez de criar um novo?';
+  } else {
+    if(avisoEl) avisoEl.innerHTML='';
+    idDuplicadoEncontrado = null;
+    window._textoDuplicadoAtual = '';
+  }
+}
+function verificarDuplicadoBlur(){
+  if(idDuplicadoEncontrado && window._textoDuplicadoAtual){
+    document.getElementById('textoDuplicado').innerHTML = window._textoDuplicadoAtual;
     document.getElementById('modalDuplicado').classList.remove('hidden');
   }
 }
 function fecharAvisoDuplicado(){
   document.getElementById('modalDuplicado').classList.add('hidden');
   idDuplicadoEncontrado = null;
+  window._textoDuplicadoAtual = '';
 }
 function editarDuplicado(){
   var id = idDuplicadoEncontrado;
@@ -340,18 +355,18 @@ function renderLinhas(){
     if(L.aberta){
       html+='<div class="linha-body">';
       if(tipoAtual==='dam'){
-        html+='<div class="grid3"><div><label>Ordem</label><input type="number" value="'+L.ordem+'" oninput="linhas['+i+'].ordem=this.value"></div><div><label>Matrícula *</label><input value="'+L.matricula+'" placeholder="Ex: CF378138" oninput="linhas['+i+'].matricula=this.value" onblur="verificarDuplicadoInput(this,\'matricula\')"></div><div><label>SAD / referência</label><input value="'+(L.sad||'')+'" placeholder="CAA 184750" oninput="linhas['+i+'].sad=this.value" onblur="verificarDuplicadoInput(this,\'sad\')"></div></div>';
+        html+='<div class="grid3"><div><label>Ordem</label><input type="number" value="'+L.ordem+'" oninput="linhas['+i+'].ordem=this.value"></div><div><label>Matrícula *</label><input value="'+L.matricula+'" placeholder="Ex: CF378138" oninput="linhas['+i+'].matricula=this.value;verificarDuplicadoInput(this,\'matricula\','+i+')" onblur="verificarDuplicadoBlur()"><div class="aviso-inline" id="aviso-matricula-'+i+'"></div></div><div><label>SAD / referência</label><input value="'+(L.sad||'')+'" placeholder="CAA 184750" oninput="linhas['+i+'].sad=this.value;verificarDuplicadoInput(this,\'sad\','+i+')" onblur="verificarDuplicadoBlur()"><div class="aviso-inline" id="aviso-sad-'+i+'"></div></div></div>';
         html+='<div class="grid3"><div><label>Entrada processo DAM</label><input type="time" value="'+(L.entradaDAM||'')+'" oninput="linhas['+i+'].entradaDAM=this.value"></div><div><label>Saída processo DAM</label><input type="time" value="'+(L.saidaDAM||'')+'" oninput="linhas['+i+'].saidaDAM=this.value"></div><div><label>Observação</label><input value="'+(L.obs||'')+'" placeholder="Observação..." oninput="linhas['+i+'].obs=this.value"></div></div>';
       } else if(tipoAtual==='terminal'){
-        html+='<div class="grid3"><div><label>Ordem</label><input type="number" value="'+L.ordem+'" oninput="linhas['+i+'].ordem=this.value"></div><div><label>Matrícula *</label><input value="'+L.matricula+'" placeholder="CF378138" oninput="linhas['+i+'].matricula=this.value"></div><div><label>Combustível</label>'+combSelect(i,L.combustivel)+'</div></div>';
+        html+='<div class="grid3"><div><label>Ordem</label><input type="number" value="'+L.ordem+'" oninput="linhas['+i+'].ordem=this.value"></div><div><label>Matrícula *</label><input value="'+L.matricula+'" placeholder="CF378138" oninput="linhas['+i+'].matricula=this.value;verificarDuplicadoInput(this,\'matricula\','+i+')" onblur="verificarDuplicadoBlur()"><div class="aviso-inline" id="aviso-matricula-'+i+'"></div></div><div><label>Combustível</label>'+combSelect(i,L.combustivel)+'</div></div>';
         html+='<div class="grid3"><div><label>Entrada no Terminal</label><input type="time" value="'+(L.entradaTerminal||'')+'" oninput="linhas['+i+'].entradaTerminal=this.value"></div><div><label>Chegada Alfândegas ao terminal</label><input type="time" value="'+(L.chegadaAlfandegas||'')+'" oninput="linhas['+i+'].chegadaAlfandegas=this.value"></div><div><label>Autorização de enchimento</label><input type="time" value="'+(L.autorizacaoEnchimento||'')+'" oninput="linhas['+i+'].autorizacaoEnchimento=this.value"></div></div>';
         html+='<div class="grid3"><div><label>Início carregamento</label><input type="time" value="'+(L.inicioCarregamento||'')+'" oninput="linhas['+i+'].inicioCarregamento=this.value"></div><div><label>Fim carregamento</label><input type="time" value="'+(L.fimCarregamento||'')+'" oninput="linhas['+i+'].fimCarregamento=this.value"></div><div><label>Emissão SAD-Hora</label><input type="time" value="'+(L.emissaoSADHora||'')+'" oninput="linhas['+i+'].emissaoSADHora=this.value"></div></div>';
-        html+='<div class="grid3"><div><label>SAD / referência</label><input value="'+(L.sad||'')+'" placeholder="CAA 184750" oninput="linhas['+i+'].sad=this.value"></div><div><label>Início da inspecção/Selagem</label><input type="time" value="'+(L.inicioInspecao||'')+'" oninput="linhas['+i+'].inicioInspecao=this.value"></div><div><label>Fim da inspecção/Selagem</label><input type="time" value="'+(L.fimInspecao||'')+'" oninput="linhas['+i+'].fimInspecao=this.value"></div></div>';
+        html+='<div class="grid3"><div><label>SAD / referência</label><input value="'+(L.sad||'')+'" placeholder="CAA 184750" oninput="linhas['+i+'].sad=this.value;verificarDuplicadoInput(this,\'sad\','+i+')" onblur="verificarDuplicadoBlur()"><div class="aviso-inline" id="aviso-sad-'+i+'"></div></div><div><label>Início da inspecção/Selagem</label><input type="time" value="'+(L.inicioInspecao||'')+'" oninput="linhas['+i+'].inicioInspecao=this.value"></div><div><label>Fim da inspecção/Selagem</label><input type="time" value="'+(L.fimInspecao||'')+'" oninput="linhas['+i+'].fimInspecao=this.value"></div></div>';
         html+='<div class="grid3"><div><label>Início selagem</label><input type="time" value="'+(L.inicioSelagem||'')+'" oninput="linhas['+i+'].inicioSelagem=this.value"></div><div><label>Fim selagem</label><input type="time" value="'+(L.fimSelagem||'')+'" oninput="linhas['+i+'].fimSelagem=this.value"></div><div><label>Destino / Fronteira</label><input value="'+(L.destinoFronteira||'')+'" placeholder="Ex: Ressano Garcia" oninput="linhas['+i+'].destinoFronteira=this.value"></div></div>';
         html+='<label>Observação</label><input value="'+(L.obs||'')+'" placeholder="Observação..." oninput="linhas['+i+'].obs=this.value">';
       } else {
-        html+='<div class="grid3"><div><label>Ordem</label><input type="number" value="'+L.ordem+'" oninput="linhas['+i+'].ordem=this.value"></div><div><label>Matrícula *</label><input value="'+L.matricula+'" placeholder="CF378138" oninput="linhas['+i+'].matricula=this.value"></div><div><label>Combustível</label>'+combSelect(i,L.combustivel)+'</div></div>';
-        html+='<div class="grid"><div><label>SAD / referência</label><input value="'+(L.sad||'')+'" placeholder="CAA 184750" oninput="linhas['+i+'].sad=this.value"></div><div><label>Escolta exigida?</label><select onchange="linhas['+i+'].escolta=this.value"><option '+(L.escolta==='Sim'?'selected':'')+'>Sim</option><option '+(L.escolta==='Não'?'selected':'')+'>Não</option></select></div></div>';
+        html+='<div class="grid3"><div><label>Ordem</label><input type="number" value="'+L.ordem+'" oninput="linhas['+i+'].ordem=this.value"></div><div><label>Matrícula *</label><input value="'+L.matricula+'" placeholder="CF378138" oninput="linhas['+i+'].matricula=this.value;verificarDuplicadoInput(this,\'matricula\','+i+')" onblur="verificarDuplicadoBlur()"><div class="aviso-inline" id="aviso-matricula-'+i+'"></div></div><div><label>Combustível</label>'+combSelect(i,L.combustivel)+'</div></div>';
+        html+='<div class="grid"><div><label>SAD / referência</label><input value="'+(L.sad||'')+'" placeholder="CAA 184750" oninput="linhas['+i+'].sad=this.value;verificarDuplicadoInput(this,\'sad\','+i+')" onblur="verificarDuplicadoBlur()"><div class="aviso-inline" id="aviso-sad-'+i+'"></div></div><div><label>Escolta exigida?</label><select onchange="linhas['+i+'].escolta=this.value"><option '+(L.escolta==='Sim'?'selected':'')+'>Sim</option><option '+(L.escolta==='Não'?'selected':'')+'>Não</option></select></div></div>';
         html+='<div class="grid3"><div><label>Chegada do processo ao portão</label><input type="time" value="'+(L.chegadaPortao||'')+'" oninput="linhas['+i+'].chegadaPortao=this.value"></div><div><label>Fim processamento</label><input type="time" value="'+(L.fimProc||'')+'" oninput="linhas['+i+'].fimProc=this.value"></div><div><label>Chegada a MECTS</label><input type="time" value="'+(L.chegadaMects||'')+'" oninput="linhas['+i+'].chegadaMects=this.value"></div></div>';
         html+='<div class="grid3"><div><label>Saída da MECTS</label><input type="time" value="'+(L.saidaMects||'')+'" oninput="linhas['+i+'].saidaMects=this.value"></div><div><label>Recepção pela escolta</label><input type="time" value="'+(L.recepcao||'')+'" oninput="linhas['+i+'].recepcao=this.value"></div><div><label>Início da escolta</label><input type="time" value="'+(L.inicioEscolta||'')+'" oninput="linhas['+i+'].inicioEscolta=this.value"></div></div>';
         html+='<div class="grid"><div><label>Saída efectiva Porto</label><input type="time" value="'+(L.saidaPorto||'')+'" oninput="linhas['+i+'].saidaPorto=this.value"></div><div><label>Observação</label><input value="'+(L.obs||'')+'" placeholder="Observação..." oninput="linhas['+i+'].obs=this.value"></div></div>';
@@ -373,8 +388,7 @@ function limparForm(){
 }
 function salvar(){
   if(isViewer()){ return; }
-  // Bloquear duplicado ao guardar - se Idalina tentar gravar novo com SAD que já existe
-  if(userIdAtual==='idalina' && !editId){
+  if(!editId){
     for(var li=0;li<linhas.length;li++){
       var dup = procurarDuplicado(linhas[li].sad,'sad') || procurarDuplicado(linhas[li].matricula,'matricula');
       if(dup){
@@ -399,12 +413,8 @@ function salvar(){
 function editar(id){
   if(isViewer()){ return; }
   var p=processos[id]; editId=id;
-  // Se Idalina está a continuar um processo do Terminal, mantém o tipo original para não perder dados, mas abre em modo DAM para preencher
-  // Guardamos o tipo original em variavel para salvar depois
   if(userIdAtual==='idalina' && p.tipo==='terminal'){
-    // Converte visualmente para DAM, mas mantém dados do terminal na linha
     tipoAtual = 'dam';
-    // Garante que a linha tem campos DAM
     for(var li2=0; li2<p.linhas.length; li2++){
       if(p.linhas[li2].entradaDAM===undefined) p.linhas[li2].entradaDAM='';
       if(p.linhas[li2].saidaDAM===undefined) p.linhas[li2].saidaDAM='';
