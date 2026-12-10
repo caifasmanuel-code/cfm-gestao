@@ -36,6 +36,8 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 .badge-terminal{background:#dbeafe;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:700;color:#1e40af}
 .badge-portao{background:#dcfce7;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:700;color:#166534}
 .badge-dam{background:#fef3c7;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:700;color:#92400e}
+.modal-aviso{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);z-index:2000;display:flex;justify-content:center;align-items:center;padding:12px}
+.aviso-box{background:#fff;width:100%;max-width:480px;border-radius:16px;padding:20px;text-align:center;border-top:8px solid #dc2626}
 @media(max-width:700px){.grid,.grid3{grid-template-columns:1fr}.modal{padding:6px}}
 </style>
 </head>
@@ -101,6 +103,19 @@ td{padding:6px;border-bottom:1px solid #e2e8f0;vertical-align:top}
 </div>
 </div>
 </div>
+
+<div id="modalDuplicado" class="modal-aviso hidden">
+  <div class="aviso-box">
+    <div style="font-size:40px">⚠️</div>
+    <h3 style="color:#dc2626;margin:8px 0">Atenção! Este processo já existe</h3>
+    <p id="textoDuplicado" style="font-size:13px;color:#334155;line-height:1.6"></p>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn-green" style="flex:1" onclick="editarDuplicado()">Sim, Editar / Continuar</button>
+      <button class="btn2" style="flex:1" onclick="fecharAvisoDuplicado()">Não, Cancelar</button>
+    </div>
+  </div>
+</div>
+
 <script>
 var firebaseConfig = {
   apiKey: "AIzaSyDdkhpqSWBbHoTzyhE3rw3LkJ3Ys_y4eUw",
@@ -129,6 +144,7 @@ var userIdAtual = '';
 var tipoAtual = 'portao';
 var filtroViewer = 'todos';
 var linhas = [novaLinha('portao', true)];
+
 function migrarDadosAntigos(){
   try{
     var chaves = ['cfm_processos','processos','cfm_gestao','cfm','gestao_processos'];
@@ -174,6 +190,63 @@ function novaLinha(tipo, aberta){
     base.combustivel='Gasolio'; base.sad=''; base.escolta='Sim'; base.chegadaPortao=''; base.fimProc=''; base.chegadaMects=''; base.saidaMects=''; base.recepcao=''; base.inicioEscolta=''; base.saidaPorto='';
   }
   return base;
+}
+// --- AM / PM ---
+function paraAMPM(h){
+  if(!h) return '-';
+  var partes = h.split(':');
+  var hh = parseInt(partes[0]);
+  var mm = partes[1] || '00';
+  var ampm = hh >= 12 ? 'PM' : 'AM';
+  var h12 = hh % 12;
+  if(h12 === 0) h12 = 12;
+  return (h12 < 10 ? '0'+h12 : h12) + ':' + mm + ' ' + ampm;
+}
+// --- DUPLICADO ---
+var idDuplicadoEncontrado = null;
+function normalizar(v){ return (v||'').toString().toLowerCase().trim().replace(/\s+/g,''); }
+function procurarDuplicado(valor, campo){
+  var vNorm = normalizar(valor);
+  if(vNorm.length < 3) return null;
+  for(var id in processos){
+    var p = processos[id];
+    if(!p || !p.linhas) continue;
+    for(var i=0;i<p.linhas.length;i++){
+      var L = p.linhas[i];
+      if(campo==='sad' && normalizar(L.sad)===vNorm && vNorm!==''){
+        return {id:id, p:p, linha:L, campo:'SAD / Referência'};
+      }
+      if(campo==='matricula' && normalizar(L.matricula)===vNorm && vNorm!==''){
+        return {id:id, p:p, linha:L, campo:'Matrícula'};
+      }
+    }
+  }
+  return null;
+}
+function verificarDuplicadoInput(el, campo){
+  if(userIdAtual !== 'idalina') return;
+  var achado = procurarDuplicado(el.value, campo);
+  if(achado && achado.id === editId) return;
+  if(achado){
+    idDuplicadoEncontrado = achado.id;
+    document.getElementById('textoDuplicado').innerHTML =
+      '<b>'+achado.campo+':</b> ' + el.value + '<br>' +
+      '<b>Criado por:</b> ' + achado.p.por + ' (' + (achado.p.tipo==='terminal'?'TERMINAL - Isefa / Moises':'PORTÃO') + ')<br>' +
+      '<b>Processo:</b> ' + achado.p.numero + ' | <b>Data:</b> ' + achado.p.data + '<br>' +
+      '<b>Matrícula:</b> ' + (achado.linha.matricula||'-') + ' | <b>SAD:</b> ' + (achado.linha.sad||'-') + '<br><br>' +
+      'Queres continuar este processo em vez de criar um novo?';
+    document.getElementById('modalDuplicado').classList.remove('hidden');
+  }
+}
+function fecharAvisoDuplicado(){
+  document.getElementById('modalDuplicado').classList.add('hidden');
+  idDuplicadoEncontrado = null;
+}
+function editarDuplicado(){
+  var id = idDuplicadoEncontrado;
+  fecharAvisoDuplicado();
+  fecharForm();
+  setTimeout(function(){ editar(id); }, 200);
 }
 function isViewer(){ return userIdAtual==='cfm'; }
 function login(){
@@ -239,10 +312,10 @@ function resumoLinha(L){
   if(L.matricula){ partes.push('<b>'+L.matricula+'</b>'); }
   if(L.sad){ partes.push(L.sad); }
   if(L.destinoFronteira){ partes.push('Destino: '+L.destinoFronteira); }
-  if(L.chegadaPortao){ partes.push('Portão: '+L.chegadaPortao); }
-  if(L.entradaTerminal){ partes.push('Entrada: '+L.entradaTerminal); }
-  if(L.entradaDAM){ partes.push('Entrada DAM: '+L.entradaDAM); }
-  if(L.saidaDAM){ partes.push('Saída DAM: '+L.saidaDAM); }
+  if(L.chegadaPortao){ partes.push('Portão: '+paraAMPM(L.chegadaPortao)); }
+  if(L.entradaTerminal){ partes.push('Entrada: '+paraAMPM(L.entradaTerminal)); }
+  if(L.entradaDAM){ partes.push('Entrada DAM: '+paraAMPM(L.entradaDAM)); }
+  if(L.saidaDAM){ partes.push('Saída DAM: '+paraAMPM(L.saidaDAM)); }
   if(L.obs){ partes.push(L.obs); }
   if(partes.length===0){ return '<span style="color:#94a3b8">Por preencher...</span>'; }
   return partes.join(' | ');
@@ -267,7 +340,7 @@ function renderLinhas(){
     if(L.aberta){
       html+='<div class="linha-body">';
       if(tipoAtual==='dam'){
-        html+='<div class="grid3"><div><label>Ordem</label><input type="number" value="'+L.ordem+'" oninput="linhas['+i+'].ordem=this.value"></div><div><label>Matrícula *</label><input value="'+L.matricula+'" placeholder="Ex: CF378138" oninput="linhas['+i+'].matricula=this.value"></div><div><label>SAD / referência</label><input value="'+(L.sad||'')+'" placeholder="CAA 184750" oninput="linhas['+i+'].sad=this.value"></div></div>';
+        html+='<div class="grid3"><div><label>Ordem</label><input type="number" value="'+L.ordem+'" oninput="linhas['+i+'].ordem=this.value"></div><div><label>Matrícula *</label><input value="'+L.matricula+'" placeholder="Ex: CF378138" oninput="linhas['+i+'].matricula=this.value" onblur="verificarDuplicadoInput(this,\'matricula\')"></div><div><label>SAD / referência</label><input value="'+(L.sad||'')+'" placeholder="CAA 184750" oninput="linhas['+i+'].sad=this.value" onblur="verificarDuplicadoInput(this,\'sad\')"></div></div>';
         html+='<div class="grid3"><div><label>Entrada processo DAM</label><input type="time" value="'+(L.entradaDAM||'')+'" oninput="linhas['+i+'].entradaDAM=this.value"></div><div><label>Saída processo DAM</label><input type="time" value="'+(L.saidaDAM||'')+'" oninput="linhas['+i+'].saidaDAM=this.value"></div><div><label>Observação</label><input value="'+(L.obs||'')+'" placeholder="Observação..." oninput="linhas['+i+'].obs=this.value"></div></div>';
       } else if(tipoAtual==='terminal'){
         html+='<div class="grid3"><div><label>Ordem</label><input type="number" value="'+L.ordem+'" oninput="linhas['+i+'].ordem=this.value"></div><div><label>Matrícula *</label><input value="'+L.matricula+'" placeholder="CF378138" oninput="linhas['+i+'].matricula=this.value"></div><div><label>Combustível</label>'+combSelect(i,L.combustivel)+'</div></div>';
@@ -300,6 +373,18 @@ function limparForm(){
 }
 function salvar(){
   if(isViewer()){ return; }
+  // Bloquear duplicado ao guardar - se Idalina tentar gravar novo com SAD que já existe
+  if(userIdAtual==='idalina' && !editId){
+    for(var li=0;li<linhas.length;li++){
+      var dup = procurarDuplicado(linhas[li].sad,'sad') || procurarDuplicado(linhas[li].matricula,'matricula');
+      if(dup){
+        idDuplicadoEncontrado = dup.id;
+        document.getElementById('textoDuplicado').innerHTML = '<b>'+dup.campo+':</b> ' + (dup.campo==='SAD / Referência'?linhas[li].sad:linhas[li].matricula) + '<br><b>Criado por:</b> '+dup.p.por+'<br><b>Processo:</b> '+dup.p.numero+'<br><br>Queres continuar este processo?';
+        document.getElementById('modalDuplicado').classList.remove('hidden');
+        return;
+      }
+    }
+  }
   var total = Object.keys(processos).length;
   var num=document.getElementById('pNumero').value || ('PROC-'+String(total+1).padStart(3,'0'));
   var linhasLimpo = linhas.map(function(l){ var c={}; for(var k in l){ if(k!=='aberta'){ c[k]=l[k]; } } return c; });
@@ -314,8 +399,20 @@ function salvar(){
 function editar(id){
   if(isViewer()){ return; }
   var p=processos[id]; editId=id;
-  tipoAtual = p.tipo || 'portao';
-  document.getElementById('editLabel').innerText='A EDITAR: '+p.numero;
+  // Se Idalina está a continuar um processo do Terminal, mantém o tipo original para não perder dados, mas abre em modo DAM para preencher
+  // Guardamos o tipo original em variavel para salvar depois
+  if(userIdAtual==='idalina' && p.tipo==='terminal'){
+    // Converte visualmente para DAM, mas mantém dados do terminal na linha
+    tipoAtual = 'dam';
+    // Garante que a linha tem campos DAM
+    for(var li2=0; li2<p.linhas.length; li2++){
+      if(p.linhas[li2].entradaDAM===undefined) p.linhas[li2].entradaDAM='';
+      if(p.linhas[li2].saidaDAM===undefined) p.linhas[li2].saidaDAM='';
+    }
+  } else {
+    tipoAtual = p.tipo || 'portao';
+  }
+  document.getElementById('editLabel').innerText='A EDITAR: '+p.numero+' - Continuar processo de '+p.por;
   document.getElementById('pNumero').value=p.numero;
   document.getElementById('pData').value=p.data;
   document.getElementById('pResp').value=p.resp;
@@ -338,6 +435,10 @@ function processosVisiveis(){
     if(isViewer()){
       if(filtroViewer!=='todos' && p.tipo!==filtroViewer){ continue; }
       out.push({id:id, p:p});
+    } else if(userIdAtual==='idalina'){
+      if(p.criador===userIdAtual || p.tipo==='terminal'){ out.push({id:id, p:p}); }
+    } else if(userIdAtual==='caio'){
+      out.push({id:id, p:p});
     } else {
       if(p.criador===userIdAtual || !p.criador){ out.push({id:id, p:p}); }
     }
@@ -356,12 +457,12 @@ function headerFor(tipo){
 }
 function rowFor(p, L){
   if(p.tipo==='terminal'){
-    return '<tr><td>'+L.ordem+'</td><td><b>'+L.matricula+'</b></td><td>'+L.combustivel+'</td><td>'+(L.entradaTerminal||'-')+'</td><td>'+(L.chegadaAlfandegas||'-')+'</td><td>'+(L.autorizacaoEnchimento||'-')+'</td><td>'+(L.inicioCarregamento||'-')+'</td><td>'+(L.fimCarregamento||'-')+'</td><td>'+(L.emissaoSADHora||'-')+'</td><td>'+(L.sad||'')+'</td><td>'+(L.inicioInspecao||'-')+'</td><td>'+(L.fimInspecao||'-')+'</td><td>'+(L.inicioSelagem||'-')+'</td><td>'+(L.fimSelagem||'-')+'</td><td>'+(L.destinoFronteira||'')+'</td><td>'+(L.obs||'')+'</td></tr>';
+    return '<tr><td>'+L.ordem+'</td><td><b>'+L.matricula+'</b></td><td>'+L.combustivel+'</td><td>'+paraAMPM(L.entradaTerminal)+'</td><td>'+paraAMPM(L.chegadaAlfandegas)+'</td><td>'+paraAMPM(L.autorizacaoEnchimento)+'</td><td>'+paraAMPM(L.inicioCarregamento)+'</td><td>'+paraAMPM(L.fimCarregamento)+'</td><td>'+paraAMPM(L.emissaoSADHora)+'</td><td>'+(L.sad||'')+'</td><td>'+paraAMPM(L.inicioInspecao)+'</td><td>'+paraAMPM(L.fimInspecao)+'</td><td>'+paraAMPM(L.inicioSelagem)+'</td><td>'+paraAMPM(L.fimSelagem)+'</td><td>'+(L.destinoFronteira||'')+'</td><td>'+(L.obs||'')+'</td></tr>';
   }
   if(p.tipo==='dam'){
-    return '<tr><td>'+L.ordem+'</td><td><b>'+L.matricula+'</b></td><td>'+(L.sad||'')+'</td><td>'+(L.entradaDAM||'-')+'</td><td>'+(L.saidaDAM||'-')+'</td><td>'+(L.obs||'')+'</td></tr>';
+    return '<tr><td>'+L.ordem+'</td><td><b>'+L.matricula+'</b></td><td>'+(L.sad||'')+'</td><td>'+paraAMPM(L.entradaDAM)+'</td><td>'+paraAMPM(L.saidaDAM)+'</td><td>'+(L.obs||'')+'</td></tr>';
   }
-  return '<tr><td>'+L.ordem+'</td><td><b>'+L.matricula+'</b></td><td>'+L.combustivel+'</td><td>'+(L.sad||'')+'</td><td>'+(L.escolta||'')+'</td><td>'+(L.chegadaPortao||'-')+'</td><td>'+(L.fimProc||'-')+'</td><td>'+(L.chegadaMects||'-')+'</td><td>'+(L.saidaMects||'-')+'</td><td>'+(L.recepcao||'-')+'</td><td>'+(L.inicioEscolta||'-')+'</td><td>'+(L.saidaPorto||'-')+'</td><td>'+(L.obs||'')+'</td></tr>';
+  return '<tr><td>'+L.ordem+'</td><td><b>'+L.matricula+'</b></td><td>'+L.combustivel+'</td><td>'+(L.sad||'')+'</td><td>'+(L.escolta||'')+'</td><td>'+paraAMPM(L.chegadaPortao)+'</td><td>'+paraAMPM(L.fimProc)+'</td><td>'+paraAMPM(L.chegadaMects)+'</td><td>'+paraAMPM(L.saidaMects)+'</td><td>'+paraAMPM(L.recepcao)+'</td><td>'+paraAMPM(L.inicioEscolta)+'</td><td>'+paraAMPM(L.saidaPorto)+'</td><td>'+(L.obs||'')+'</td></tr>';
 }
 function render(){
   var q=(document.getElementById('pesquisa').value||'').toLowerCase();
@@ -381,7 +482,7 @@ function render(){
     var badge = p.tipo==='terminal' ? '<span class="badge-terminal">TERMINAL</span>' : p.tipo==='dam' ? '<span class="badge-dam">DAM</span>' : '<span class="badge-portao">PORTÃO / MECTS</span>';
     var botoes = '<button class="btn2" onclick="verPDF(\''+id+'\')">Visualizar PDF</button>';
     if(!isViewer()){
-      botoes += '<button class="btn2" onclick="editar(\''+id+'\')">Editar</button><button class="btn2" style="background:#fee2e2" onclick="apagar(\''+id+'\')">Apagar</button>';
+      botoes += '<button class="btn2" onclick="editar(\''+id+'\')">Editar / Continuar</button><button class="btn2" style="background:#fee2e2" onclick="apagar(\''+id+'\')">Apagar</button>';
     }
     html+='<div style="border:1px solid #d1e7d6;border-radius:12px;padding:14px;margin:10px 0;background:#fff">';
     html+='<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><div style="cursor:pointer" onclick="toggleProc(\''+id+'\')"><b style="color:#004D2A;font-size:16px">'+p.numero+'</b> - '+p.data+' - '+p.linhas.length+' ocorrência(s) - Por: '+p.por+' '+badge+' <span style="font-size:12px;color:#00693E">▼ Ver detalhes</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'+botoes+'</div></div>';
@@ -403,7 +504,7 @@ function verPDF(id){
   var p=processos[id];
   if(!p) return;
   if(!isViewer()){
-    if(p.criador && p.criador!==userIdAtual){ alert('Este documento não é teu.'); return; }
+    if(p.criador && p.criador!==userIdAtual && !(userIdAtual==='idalina' && p.tipo==='terminal') && userIdAtual!=='caio'){ alert('Este documento não é teu.'); return; }
   }
   var titulo = p.tipo==='terminal' ? 'Relatório de Controlo - Terminal' : p.tipo==='dam' ? 'Relatório de Controlo - DAM' : 'Relatório de Controlo de Processos - Portão / MECTS';
   var linhasHtml='';
@@ -411,13 +512,13 @@ function verPDF(id){
     var L=p.linhas[k];
     var cells='';
     if(p.tipo==='terminal'){
-      var vals=[L.ordem, L.matricula, L.combustivel, L.entradaTerminal, L.chegadaAlfandegas, L.autorizacaoEnchimento, L.inicioCarregamento, L.fimCarregamento, L.emissaoSADHora, L.sad, L.inicioInspecao, L.fimInspecao, L.inicioSelagem, L.fimSelagem, L.destinoFronteira, L.obs];
+      var vals=[L.ordem, L.matricula, L.combustivel, paraAMPM(L.entradaTerminal), paraAMPM(L.chegadaAlfandegas), paraAMPM(L.autorizacaoEnchimento), paraAMPM(L.inicioCarregamento), paraAMPM(L.fimCarregamento), paraAMPM(L.emissaoSADHora), L.sad, paraAMPM(L.inicioInspecao), paraAMPM(L.fimInspecao), paraAMPM(L.inicioSelagem), paraAMPM(L.fimSelagem), L.destinoFronteira, L.obs];
       for(var c=0;c<vals.length;c++){ cells+='<td style="padding:6px;border:1px solid #ddd;text-align:center">'+(vals[c]||'')+'</td>'; }
     } else if(p.tipo==='dam'){
-      var valsD=[L.ordem, L.matricula, L.sad, L.entradaDAM, L.saidaDAM, L.obs];
+      var valsD=[L.ordem, L.matricula, L.sad, paraAMPM(L.entradaDAM), paraAMPM(L.saidaDAM), L.obs];
       for(var cd=0;cd<valsD.length;cd++){ cells+='<td style="padding:6px;border:1px solid #ddd;text-align:center">'+(valsD[cd]||'')+'</td>'; }
     } else {
-      var vals2=[L.ordem, L.matricula, L.combustivel, L.sad, L.escolta, L.chegadaPortao, L.fimProc, L.chegadaMects, L.saidaMects, L.recepcao, L.inicioEscolta, L.saidaPorto, L.obs];
+      var vals2=[L.ordem, L.matricula, L.combustivel, L.sad, L.escolta, paraAMPM(L.chegadaPortao), paraAMPM(L.fimProc), paraAMPM(L.chegadaMects), paraAMPM(L.saidaMects), paraAMPM(L.recepcao), paraAMPM(L.inicioEscolta), paraAMPM(L.saidaPorto), L.obs];
       for(var c2=0;c2<vals2.length;c2++){ cells+='<td style="padding:6px;border:1px solid #ddd;text-align:center">'+(vals2[c2]||'')+'</td>'; }
     }
     linhasHtml+='<tr>'+cells+'</tr>';
